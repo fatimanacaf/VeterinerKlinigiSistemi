@@ -3,40 +3,49 @@
     ViewData["Title"] = "Giriş Yap";
 }
 
-<div class="row justify-content-center mt-4">
-    <div class="col-md-5">
-        <div class="card shadow-sm border-0">
-            <div class="card-body p-4">
-                <h3 class="card-title text-center mb-3 fw-bold text-primary">Sisteme Giriş Yap</h3>
-                <p class="text-muted text-center small mb-4">Veteriner Kliniği Randevu ve Hasta Takip Sistemi</p>
+<div class="row justify-content-center my-4">
+    <div class="col-md-6 col-lg-5">
+        <div class="vet-auth-card">
+            <div class="vet-card-ribbon"></div>
+            <div class="p-4 p-md-5">
+                <div class="text-center mb-4">
+                    <div class="vet-brand-icon mx-auto mb-3" style="width:54px; height:54px; font-size:1.5rem; border-radius:16px;">
+                        <i class="bi bi-shield-lock-fill"></i>
+                    </div>
+                    <h3 class="fw-bold mb-1">Tekrar Hoş Geldiniz</h3>
+                    <p class="text-muted small mb-0">VetKlinik hesabınızla oturum açın</p>
+                </div>
 
                 <form asp-action="Login" method="post">
                     <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
-                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3 py-2 small" role="alert"></div>
 
                     <div class="mb-3">
-                        <label asp-for="Email" class="form-label"></label>
+                        <label asp-for="Email" class="form-label small fw-semibold"></label>
                         <input asp-for="Email" class="form-control" placeholder="ornek@sakarya.edu.tr" />
                         <span asp-validation-for="Email" class="text-danger small"></span>
                     </div>
 
                     <div class="mb-3">
-                        <label asp-for="Password" class="form-label"></label>
+                        <label asp-for="Password" class="form-label small fw-semibold"></label>
                         <input asp-for="Password" class="form-control" placeholder="Şifreniz" />
                         <span asp-validation-for="Password" class="text-danger small"></span>
                     </div>
 
-                    <div class="form-check mb-3">
+                    <div class="form-check mb-4">
                         <input asp-for="RememberMe" class="form-check-input" />
-                        <label asp-for="RememberMe" class="form-check-label"></label>
+                        <label asp-for="RememberMe" class="form-check-label small text-muted"></label>
                     </div>
 
-                    <button type="submit" class="btn btn-primary w-100">Giriş Yap</button>
+                    <button type="submit" class="btn btn-vet w-100 py-2">
+                        <i class="bi bi-box-arrow-in-right me-2"></i>Giriş Yap
+                    </button>
                 </form>
 
                 <hr class="my-4" />
-                <div class="text-center small">
-                    Hesabınız yok mu? <a asp-action="Register" class="fw-semibold">Hemen Üye Ol</a>
+                <div class="text-center small text-muted">
+                    Hesabınız yok mu?
+                    <a asp-action="Register" class="fw-bold text-decoration-none" style="color:var(--vet-primary);">Hemen Üye Ol</a>
                 </div>
             </div>
         </div>
