@@ -248,3 +248,111 @@ body {
     background: #0f172a;
     color: #94a3b8;
 }
+
+/* ================= ADMIN & PANEL STYLES ================= */
+.vet-admin-banner {
+    background: radial-gradient(circle at 90% 20%, rgba(45, 212, 191, 0.28), transparent 45%),
+                linear-gradient(135deg, #0f172a 0%, #134e4a 55%, #0f766e 100%);
+    color: #fff;
+    border-radius: 22px;
+    box-shadow: 0 16px 36px rgba(15, 23, 42, 0.14);
+}
+
+.vet-kpi-card {
+    background: #fff;
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    border-radius: 20px;
+    padding: 1.25rem;
+    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.04);
+    transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.vet-kpi-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 14px 30px rgba(15, 118, 110, 0.12);
+}
+
+.vet-table-card {
+    background: #fff;
+    border: 1px solid rgba(15, 23, 42, 0.07);
+    border-radius: 22px;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.05);
+    overflow: hidden;
+}
+
+.vet-table thead th {
+    background: #f8fafc;
+    color: #475569;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 0.9rem 1rem;
+}
+
+.vet-table tbody td {
+    padding: 0.95rem 1rem;
+    vertical-align: middle;
+    border-color: #f1f5f9;
+}
+
+.vet-table tbody tr:hover {
+    background-color: #f0fdfa;
+}
+
+.vet-form-card {
+    background: #fff;
+    border: 1px solid rgba(15, 23, 42, 0.07);
+    border-radius: 22px;
+    box-shadow: 0 14px 34px rgba(15, 23, 42, 0.06);
+    overflow: hidden;
+}
+
+.vet-form-card .form-control,
+.vet-form-card .form-select {
+    border-radius: 12px;
+    padding: 0.65rem 0.95rem;
+    border: 1.5px solid #e2e8f0;
+}
+
+.vet-form-card .form-control:focus,
+.vet-form-card .form-select:focus {
+    border-color: var(--vet-accent);
+    box-shadow: 0 0 0 4px rgba(20, 184, 166, 0.14);
+}
+
+.vet-subnav {
+    background: #fff;
+    border: 1px solid rgba(15, 23, 42, 0.07);
+    border-radius: 16px;
+    padding: 0.45rem;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+}
+
+.vet-subnav .nav-link {
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 0.88rem;
+    color: #475569;
+    padding: 0.5rem 1rem;
+}
+
+.vet-subnav .nav-link.active,
+.vet-subnav .nav-link:hover {
+    background: linear-gradient(135deg, var(--vet-primary), var(--vet-accent));
+    color: #fff !important;
+}
+
+.vet-slot-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: #f0fdfa;
+    border: 1px solid #99f6e4;
+    color: #0f766e;
+    border-radius: 12px;
+    padding: 0.4rem 0.75rem;
+    font-weight: 600;
+    font-size: 0.85rem;
+}

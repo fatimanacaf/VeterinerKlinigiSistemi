@@ -1,0 +1,80 @@
+@model VetKlinik.Models.Clinic
+@{
+    ViewData["Title"] = "Yeni Klinik Ekle";
+}
+
+<partial name="_AdminNav" />
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="vet-form-card">
+            <div class="vet-card-ribbon"></div>
+            <div class="p-4 p-md-5">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <h3 class="fw-bold mb-0">Yeni Klinik Ekle</h3>
+                        <p class="text-muted small mb-0">Platforma yeni bir veteriner kliniği tanımlayın.</p>
+                    </div>
+                    <a asp-action="Index" class="btn btn-vet-outline btn-sm"><i class="bi bi-arrow-left me-1"></i>Listeye Dön</a>
+                </div>
+
+                <form asp-action="Create" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3 small"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Name" class="form-label small fw-semibold"></label>
+                        <input asp-for="Name" class="form-control" placeholder="Örn: Patikent Veteriner Kliniği" />
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Phone" class="form-label small fw-semibold"></label>
+                            <input asp-for="Phone" class="form-control" placeholder="0264 555 00 00" />
+                            <span asp-validation-for="Phone" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Email" class="form-label small fw-semibold"></label>
+                            <input asp-for="Email" class="form-control" placeholder="info@klinik.com" />
+                            <span asp-validation-for="Email" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Address" class="form-label small fw-semibold"></label>
+                        <input asp-for="Address" class="form-control" placeholder="Mahalle, Cadde, No, İlçe / İl" />
+                        <span asp-validation-for="Address" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="OpeningTime" class="form-label small fw-semibold"></label>
+                            <input asp-for="OpeningTime" type="time" value="@Model.OpeningTime.ToString(@"hh\:mm")" class="form-control" />
+                            <span asp-validation-for="OpeningTime" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="ClosingTime" class="form-label small fw-semibold"></label>
+                            <input asp-for="ClosingTime" type="time" value="@Model.ClosingTime.ToString(@"hh\:mm")" class="form-control" />
+                            <span asp-validation-for="ClosingTime" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label small fw-semibold"></label>
+                        <textarea asp-for="Description" rows="3" class="form-control" placeholder="Kliniğin sunduğu başlıca alanlar ve kısa tanıtım..."></textarea>
+                        <span asp-validation-for="Description" class="text-danger small"></span>
+                    </div>
+
+                    <div class="form-check form-switch mb-4">
+                        <input asp-for="IsActive" class="form-check-input" />
+                        <label asp-for="IsActive" class="form-check-label fw-semibold small">Klinik Aktif</label>
+                    </div>
+
+                    <button type="submit" class="btn btn-vet px-4"><i class="bi bi-check-lg me-1"></i>Kliniği Kaydet</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

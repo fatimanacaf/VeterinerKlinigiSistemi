@@ -1,0 +1,77 @@
+@model IEnumerable<VetKlinik.Models.Service>
+@{
+    ViewData["Title"] = "Hizmet Yönetimi";
+    var clinics = ViewBag.Clinics as List<VetKlinik.Models.Clinic> ?? new();
+    int? selectedClinicId = ViewBag.SelectedClinicId;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h2 class="fw-bold mb-0"><i class="bi bi-clipboard2-heart me-2" style="color:var(--vet-primary);"></i>Hizmet Yönetimi</h2>
+        <p class="text-muted small mb-0">Kliniklerin sunduğu muayene, aşı, tıraş ve cerrahi hizmetlerin süre ve ücretlerini yönetin.</p>
+    </div>
+    <a asp-action="Create" asp-route-clinicId="@selectedClinicId" class="btn btn-vet">
+        <i class="bi bi-plus-lg me-1"></i>Yeni Hizmet Ekle
+    </a>
+</div>
+
+<partial name="_AdminNav" />
+
+<div class="card border-0 shadow-sm rounded-4 mb-3">
+    <div class="card-body py-3 d-flex flex-wrap align-items-center gap-2">
+        <span class="small fw-bold text-muted me-1"><i class="bi bi-funnel me-1"></i>Kliniğe Göre Filtrele:</span>
+        <a asp-action="Index" class="btn btn-sm rounded-pill @(selectedClinicId == null ? "btn-vet" : "btn-outline-secondary")">Tümü</a>
+        @foreach (var c in clinics)
+        {
+            <a asp-action="Index" asp-route-clinicId="@c.Id" class="btn btn-sm rounded-pill @(selectedClinicId == c.Id ? "btn-vet" : "btn-outline-secondary")">@c.Name</a>
+        }
+    </div>
+</div>
+
+<div class="vet-table-card">
+    <div class="table-responsive">
+        <table class="table vet-table mb-0">
+            <thead>
+                <tr>
+                    <th>Hizmet Adı</th>
+                    <th>Klinik</th>
+                    <th>Süre</th>
+                    <th>Ücret</th>
+                    <th>Durum</th>
+                    <th class="text-end">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var s in Model)
+                {
+                    <tr>
+                        <td>
+                            <div class="fw-bold">@s.Name</div>
+                            <div class="small text-muted">@s.Description</div>
+                        </td>
+                        <td class="small fw-semibold">@s.Clinic?.Name</td>
+                        <td><span class="badge rounded-pill text-bg-light border text-dark">@s.DurationMinutes dk</span></td>
+                        <td class="fw-bold" style="color:var(--vet-primary);">@s.Price.ToString("N2") ₺</td>
+                        <td>
+                            <span class="badge rounded-pill @(s.IsActive ? "text-bg-success" : "text-bg-secondary")">
+                                @(s.IsActive ? "Aktif" : "Pasif")
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-1">
+                                <a asp-action="Edit" asp-route-id="@s.Id" class="btn btn-sm btn-outline-primary rounded-3" title="Düzenle">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <form asp-action="Delete" asp-route-id="@s.Id" method="post" class="d-inline" onsubmit="return confirm('Bu hizmeti silmek istediğinize emin misiniz?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-3" title="Sil">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

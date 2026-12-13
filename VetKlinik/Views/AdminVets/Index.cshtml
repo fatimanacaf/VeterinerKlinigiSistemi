@@ -1,0 +1,94 @@
+@model IEnumerable<VetKlinik.Models.Veterinarian>
+@{
+    ViewData["Title"] = "Veteriner Hekim Yönetimi";
+    var clinics = ViewBag.Clinics as List<VetKlinik.Models.Clinic> ?? new();
+    int? selectedClinicId = ViewBag.SelectedClinicId;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h2 class="fw-bold mb-0"><i class="bi bi-person-badge me-2" style="color:var(--vet-primary);"></i>Veteriner Hekim Yönetimi</h2>
+        <p class="text-muted small mb-0">Hekim profillerini, uzmanlık alanlarını, verebildikleri hizmetleri ve çalışma saatlerini yönetin.</p>
+    </div>
+    <a asp-action="Create" class="btn btn-vet">
+        <i class="bi bi-person-plus me-1"></i>Yeni Hekim Ekle
+    </a>
+</div>
+
+<partial name="_AdminNav" />
+
+<div class="card border-0 shadow-sm rounded-4 mb-3">
+    <div class="card-body py-3 d-flex flex-wrap align-items-center gap-2">
+        <span class="small fw-bold text-muted me-1"><i class="bi bi-funnel me-1"></i>Kliniğe Göre Filtrele:</span>
+        <a asp-action="Index" class="btn btn-sm rounded-pill @(selectedClinicId == null ? "btn-vet" : "btn-outline-secondary")">Tümü</a>
+        @foreach (var c in clinics)
+        {
+            <a asp-action="Index" asp-route-clinicId="@c.Id" class="btn btn-sm rounded-pill @(selectedClinicId == c.Id ? "btn-vet" : "btn-outline-secondary")">@c.Name</a>
+        }
+    </div>
+</div>
+
+<div class="vet-table-card">
+    <div class="table-responsive">
+        <table class="table vet-table mb-0">
+            <thead>
+                <tr>
+                    <th>Hekim &amp; Uzmanlık</th>
+                    <th>Klinik</th>
+                    <th>Hizmetler</th>
+                    <th>Müsaitlik</th>
+                    <th>Durum</th>
+                    <th class="text-end">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var v in Model)
+                {
+                    <tr>
+                        <td>
+                            <div class="fw-bold">@v.User?.FullName</div>
+                            <div class="small" style="color:var(--vet-primary);">@v.Specialty</div>
+                            <div class="small text-muted">@v.User?.Email</div>
+                        </td>
+                        <td class="small fw-semibold">@v.Clinic?.Name</td>
+                        <td>
+                            <div class="d-flex flex-wrap gap-1">
+                                @foreach (var vs in v.VeterinarianServices)
+                                {
+                                    <span class="vet-service-chip">@vs.Service?.Name</span>
+                                }
+                            </div>
+                        </td>
+                        <td>
+                            <a asp-action="Availabilities" asp-route-id="@v.Id" class="btn btn-sm btn-vet-outline">
+                                <i class="bi bi-clock me-1"></i>@v.Availabilities.Count Dilim
+                            </a>
+                        </td>
+                        <td>
+                            <span class="badge rounded-pill @(v.IsActive ? "text-bg-success" : "text-bg-secondary")">
+                                @(v.IsActive ? "Aktif" : "Pasif")
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-1">
+                                <a asp-action="Edit" asp-route-id="@v.Id" class="btn btn-sm btn-outline-primary rounded-3" title="Düzenle">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <form asp-action="ToggleActive" asp-route-id="@v.Id" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-outline-warning rounded-3" title="Aktif/Pasif">
+                                        <i class="bi bi-power"></i>
+                                    </button>
+                                </form>
+                                <form asp-action="Delete" asp-route-id="@v.Id" method="post" class="d-inline" onsubmit="return confirm('Bu veteriner hekimi silmek istediğinize emin misiniz?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-3" title="Sil">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

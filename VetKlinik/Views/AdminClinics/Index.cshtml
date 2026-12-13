@@ -1,0 +1,77 @@
+@model IEnumerable<VetKlinik.Models.Clinic>
+@{
+    ViewData["Title"] = "Klinik Yönetimi";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h2 class="fw-bold mb-0"><i class="bi bi-buildings me-2" style="color:var(--vet-primary);"></i>Klinik Yönetimi</h2>
+        <p class="text-muted small mb-0">Sistemdeki tüm veteriner kliniklerini ekleyin, düzenleyin veya aktiflik durumunu yönetin.</p>
+    </div>
+    <a asp-action="Create" class="btn btn-vet">
+        <i class="bi bi-plus-lg me-1"></i>Yeni Klinik Ekle
+    </a>
+</div>
+
+<partial name="_AdminNav" />
+
+<div class="vet-table-card">
+    <div class="table-responsive">
+        <table class="table vet-table mb-0">
+            <thead>
+                <tr>
+                    <th>Klinik</th>
+                    <th>İletişim &amp; Adres</th>
+                    <th>Çalışma Saatleri</th>
+                    <th>Kadro</th>
+                    <th>Durum</th>
+                    <th class="text-end">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>
+                            <div class="fw-bold text-dark">@item.Name</div>
+                            <div class="small text-muted">@item.Email</div>
+                        </td>
+                        <td class="small">
+                            <div><i class="bi bi-telephone me-1 text-success"></i>@item.Phone</div>
+                            <div class="text-muted">@item.Address</div>
+                        </td>
+                        <td class="small fw-semibold">
+                            <i class="bi bi-clock me-1 text-warning"></i>@item.OpeningTime.ToString(@"hh\:mm") – @item.ClosingTime.ToString(@"hh\:mm")
+                        </td>
+                        <td class="small">
+                            <span class="vet-service-chip me-1">@item.Services.Count Hizmet</span>
+                            <span class="vet-doc-chip">@item.Veterinarians.Count Hekim</span>
+                        </td>
+                        <td>
+                            <span class="badge rounded-pill @(item.IsActive ? "text-bg-success" : "text-bg-secondary")">
+                                @(item.IsActive ? "Aktif" : "Pasif")
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-1">
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary rounded-3" title="Düzenle">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <form asp-action="ToggleActive" asp-route-id="@item.Id" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-outline-warning rounded-3" title="Aktif/Pasif Değiştir">
+                                        <i class="bi bi-power"></i>
+                                    </button>
+                                </form>
+                                <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline" onsubmit="return confirm('Bu kliniği silmek istediğinize emin misiniz?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-3" title="Sil">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
