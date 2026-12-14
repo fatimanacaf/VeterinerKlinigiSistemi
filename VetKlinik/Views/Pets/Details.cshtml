@@ -1,0 +1,231 @@
+@model VetKlinik.Models.ViewModels.PetDetailsViewModel
+@using VetKlinik.Models.Enums
+@using VetKlinik.Models.ViewModels
+@{
+    ViewData["Title"] = $"{Model.Pet.Name} - Sağlık Profili";
+    var style = PetUiHelper.GetSpeciesStyle(Model.Pet.Species);
+    var today = DateTime.Today;
+}
+
+<div class="vet-member-banner p-4 p-lg-5 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-4">
+        <div class="d-flex align-items-center gap-4">
+            @if (!string.IsNullOrEmpty(Model.Pet.PhotoUrl))
+            {
+                <img src="@Model.Pet.PhotoUrl" alt="@Model.Pet.Name" class="vet-pet-avatar-lg" />
+            }
+            else
+            {
+                <div class="vet-pet-avatar-lg" style="background: rgba(255,255,255,0.2); color:#fff;">
+                    <i class="bi @style.Icon"></i>
+                </div>
+            }
+            <div>
+                <div class="vet-pill mb-2">
+                    <span>@Model.Pet.Species • @Model.Pet.Breed</span>
+                </div>
+                <h1 class="h2 fw-bold mb-1">@Model.Pet.Name</h1>
+                <div class="small opacity-90 d-flex flex-wrap gap-3">
+                    <span><i class="bi bi-cake2 me-1"></i>@PetUiHelper.GetAgeText(Model.Pet.BirthDate) (@Model.Pet.BirthDate.ToString("dd.MM.yyyy"))</span>
+                    <span><i class="bi bi-speedometer me-1"></i>@Model.Pet.WeightKg.ToString("0.#") kg</span>
+                    <span><i class="bi bi-shield-check me-1"></i>@Model.Vaccinations.Count Aşı Kaydı</span>
+                </div>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Edit" asp-route-id="@Model.Pet.Id" class="btn btn-light rounded-pill px-3 fw-bold" style="color:var(--vet-primary-dark);">
+                <i class="bi bi-pencil me-1"></i>Düzenle
+            </a>
+            <a asp-action="Index" class="btn btn-outline-light rounded-pill px-3 fw-semibold">
+                <i class="bi bi-arrow-left me-1"></i>Tüm Hayvanlarım
+            </a>
+        </div>
+    </div>
+    @if (!string.IsNullOrWhiteSpace(Model.Pet.Notes))
+    {
+        <div class="mt-3 pt-3 border-top border-white border-opacity-25 small opacity-90">
+            <i class="bi bi-journal-medical me-2 text-warning"></i><strong>Sağlık Notu:</strong> @Model.Pet.Notes
+        </div>
+    }
+</div>
+
+<div class="row g-4">
+    <!-- Left: Add Vaccination Form -->
+    <div class="col-lg-4">
+        <div class="vet-form-card sticky-lg-top" style="top: 86px;">
+            <div class="vet-card-ribbon"></div>
+            <div class="p-4">
+                <h5 class="fw-bold mb-1"><i class="bi bi-plus-circle-fill me-2" style="color:var(--vet-primary);"></i>Aşı Kaydı Ekle</h5>
+                <p class="text-muted small mb-3">@Model.Pet.Name için yapılan aşıyı ve sonraki doz tarihini girin.</p>
+
+                <form asp-action="AddVaccination" method="post">
+                    <input type="hidden" name="petId" value="@Model.Pet.Id" />
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Aşı Adı</label>
+                        <input type="text" name="vaccineName" list="commonVaccines" class="form-control" placeholder="Örn: Kuduz Aşısı, Karma Aşı" required />
+                        <datalist id="commonVaccines">
+                            <option value="Kuduz Aşısı"></option>
+                            <option value="Karma Aşı (FVRCP)"></option>
+                            <option value="Karma Aşı (DHPPi)"></option>
+                            <option value="Lösemi Aşısı (FeLV)"></option>
+                            <option value="İç & Dış Parazit"></option>
+                            <option value="Bronşit Aşısı (Bordetella)"></option>
+                        </datalist>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Yapıldığı Tarih</label>
+                        <input type="date" name="dateAdministered" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Bir Sonraki Doz Tarihi (Opsiyonel)</label>
+                        <input type="date" name="nextDueDate" value="@DateTime.Today.AddYears(1).ToString("yyyy-MM-dd")" class="form-control" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Notlar</label>
+                        <textarea name="notes" rows="2" class="form-control" placeholder="Klinik, seri no veya hekim notu..."></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-vet w-100">
+                        <i class="bi bi-shield-plus me-1"></i>Aşıyı Kaydet
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right: Vaccination Timeline & Appointments -->
+    <div class="col-lg-8">
+        <div class="vet-table-card mb-4">
+            <div class="p-3 px-4 border-bottom d-flex justify-content-between align-items-center">
+                <h5 class="fw-bold mb-0"><i class="bi bi-shield-check me-2" style="color:var(--vet-primary);"></i>Aşı Geçmişi &amp; Takvimi</h5>
+                <span class="badge rounded-pill text-bg-light border text-secondary">@Model.Vaccinations.Count Kayıt</span>
+            </div>
+            <div class="p-4">
+                @if (!Model.Vaccinations.Any())
+                {
+                    <div class="text-center text-muted py-4">
+                        <i class="bi bi-shield-exclamation fs-2 d-block mb-2 opacity-50"></i>
+                        Henüz aşı kaydı eklenmemiş. Sol taraftaki formdan ilk aşıyı kaydedebilirsiniz.
+                    </div>
+                }
+                else
+                {
+                    <div class="d-flex flex-column gap-3">
+                        @foreach (var v in Model.Vaccinations)
+                        {
+                            string itemClass = "";
+                            string statusBadge = "<span class=\"badge rounded-pill text-bg-secondary\">Tekrar Yok</span>";
+
+                            if (v.NextDueDate.HasValue)
+                            {
+                                var days = (v.NextDueDate.Value.Date - today).Days;
+                                if (days < 0)
+                                {
+                                    itemClass = "is-overdue";
+                                    statusBadge = $"<span class=\"badge rounded-pill text-bg-danger\">{Math.Abs(days)} gün gecikti</span>";
+                                }
+                                else if (days <= 30)
+                                {
+                                    itemClass = "is-soon";
+                                    statusBadge = $"<span class=\"badge rounded-pill text-bg-warning text-dark\">{days} gün kaldı</span>";
+                                }
+                                else
+                                {
+                                    statusBadge = $"<span class=\"badge rounded-pill text-bg-success\">Güncel • {v.NextDueDate.Value:dd.MM.yyyy}</span>";
+                                }
+                            }
+
+                            <div class="vet-timeline-item @itemClass">
+                                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                                    <div>
+                                        <div class="fw-bold text-dark fs-6">@v.VaccineName</div>
+                                        <div class="small text-secondary mt-1">
+                                            <span class="me-3"><i class="bi bi-calendar-check me-1"></i>Yapıldı: <strong>@v.DateAdministered.ToString("dd.MM.yyyy")</strong></span>
+                                            @if (v.NextDueDate.HasValue)
+                                            {
+                                                <span><i class="bi bi-calendar-event me-1"></i>Sonraki Doz: <strong>@v.NextDueDate.Value.ToString("dd.MM.yyyy")</strong></span>
+                                            }
+                                        </div>
+                                        @if (!string.IsNullOrWhiteSpace(v.Notes))
+                                        {
+                                            <div class="small text-muted mt-1">@v.Notes</div>
+                                        }
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2">
+                                        @Html.Raw(statusBadge)
+                                        <form asp-action="DeleteVaccination" method="post" class="d-inline" onsubmit="return confirm('Bu aşı kaydını silmek istiyor musunuz?');">
+                                            <input type="hidden" name="id" value="@v.Id" />
+                                            <input type="hidden" name="petId" value="@Model.Pet.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-3" title="Sil">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="vet-table-card">
+            <div class="p-3 px-4 border-bottom d-flex justify-content-between align-items-center">
+                <h5 class="fw-bold mb-0"><i class="bi bi-calendar2-week me-2" style="color:var(--vet-warm);"></i>Muayene &amp; Randevu Geçmişi</h5>
+                <span class="badge rounded-pill text-bg-light border text-secondary">@Model.Appointments.Count Randevu</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table vet-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Tarih</th>
+                            <th>Klinik &amp; Hizmet</th>
+                            <th>Hekim</th>
+                            <th>Durum</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Appointments.Any())
+                        {
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-4 small">
+                                    Bu evcil hayvan için henüz randevu kaydı bulunmuyor.
+                                </td>
+                            </tr>
+                        }
+                        @foreach (var a in Model.Appointments)
+                        {
+                            var badgeClass = a.Status switch
+                            {
+                                AppointmentStatus.Onaylandi => "text-bg-success",
+                                AppointmentStatus.Bekliyor => "text-bg-warning",
+                                AppointmentStatus.Tamamlandi => "text-bg-primary",
+                                AppointmentStatus.Reddedildi => "text-bg-danger",
+                                _ => "text-bg-secondary"
+                            };
+                            <tr>
+                                <td class="small fw-semibold">@a.StartDateTime.ToString("dd.MM.yyyy HH:mm")</td>
+                                <td>
+                                    <div class="fw-semibold small">@a.Service?.Name</div>
+                                    <div class="small text-muted">@a.Clinic?.Name</div>
+                                </td>
+                                <td class="small">@a.Veterinarian?.User?.FullName</td>
+                                <td>
+                                    <span class="badge rounded-pill @badgeClass">@a.Status</span>
+                                    @if (!string.IsNullOrWhiteSpace(a.ExaminationNote))
+                                    {
+                                        <div class="small text-muted mt-1"><i class="bi bi-chat-left-text me-1"></i>@a.ExaminationNote</div>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,180 @@
+@model IEnumerable<VetKlinik.Models.Pet>
+@using VetKlinik.Models.ViewModels
+@{
+    ViewData["Title"] = "Evcil Hayvanlarım";
+    var pets = Model.ToList();
+    int overdueCount = ViewBag.OverdueCount ?? 0;
+    int dueSoonCount = ViewBag.DueSoonCount ?? 0;
+    var today = DateTime.Today;
+}
+
+<div class="vet-member-banner p-4 p-lg-5 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <span class="vet-pill mb-2"><i class="bi bi-heart-fill text-warning"></i>Üye Sağlık Merkezi</span>
+            <h1 class="h2 fw-bold mb-1">Evcil Hayvanlarım</h1>
+            <p class="mb-0 opacity-90">Minik dostlarınızın profillerini, kilo takibini ve aşı takvimlerini tek ekrandan yönetin.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Create" class="btn btn-light rounded-pill px-4 fw-bold" style="color:var(--vet-primary-dark);">
+                <i class="bi bi-plus-circle-fill me-2"></i>Yeni Hayvan Ekle
+            </a>
+            <a asp-action="VaccineCalendar" class="btn btn-outline-light rounded-pill px-4 fw-semibold">
+                <i class="bi bi-shield-plus me-2"></i>Aşı Takvimi
+            </a>
+        </div>
+    </div>
+</div>
+
+@if (overdueCount > 0 || dueSoonCount > 0)
+{
+    <div class="card border-0 shadow-sm rounded-4 mb-4" style="background: @(overdueCount > 0 ? "#fef2f2" : "#fffbeb"); border-left: 5px solid @(overdueCount > 0 ? "#dc2626" : "#f59e0b") !important;">
+        <div class="card-body py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="d-flex align-items-center gap-3">
+                <div class="vet-icon-circle" style="background:@(overdueCount > 0 ? "#fee2e2" : "#fef3c7"); color:@(overdueCount > 0 ? "#dc2626" : "#d97706");">
+                    <i class="bi bi-bell-fill"></i>
+                </div>
+                <div>
+                    <div class="fw-bold text-dark">Aşı Hatırlatması</div>
+                    <div class="small text-secondary">
+                        @if (overdueCount > 0)
+                        {
+                            <span class="text-danger fw-bold me-2">@overdueCount gecikmiş aşı</span>
+                        }
+                        @if (dueSoonCount > 0)
+                        {
+                            <span class="text-warning-emphasis fw-semibold">@dueSoonCount adet 30 gün içinde yaklaşan aşı dozu bulunuyor.</span>
+                        }
+                    </div>
+                </div>
+            </div>
+            <a asp-action="VaccineCalendar" class="btn btn-sm btn-vet rounded-pill px-3">
+                Takvimi Görüntüle <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+    </div>
+}
+
+@if (!pets.Any())
+{
+    <div class="vet-form-card text-center p-5 my-4">
+        <div class="vet-icon-circle mx-auto mb-3" style="width:74px; height:74px; font-size:2.1rem; background:#f0fdfa; color:#0f766e;">
+            <i class="bi bi-heart-pulse"></i>
+        </div>
+        <h4 class="fw-bold mb-2">Henüz kayıtlı evcil hayvanınız yok</h4>
+        <p class="text-muted mb-4">İlk dostunuzu ekleyerek aşı takibine başlayabilir ve kliniklerimizden kolayca randevu alabilirsiniz.</p>
+        <a asp-action="Create" class="btn btn-vet px-4">
+            <i class="bi bi-plus-circle me-2"></i>İlk Evcil Hayvanı Ekle
+        </a>
+    </div>
+}
+else
+{
+    <div class="row g-4">
+        @foreach (var pet in pets)
+        {
+            var style = PetUiHelper.GetSpeciesStyle(pet.Species);
+            var nextVaccine = pet.Vaccinations
+                .Where(v => v.NextDueDate.HasValue)
+                .OrderBy(v => v.NextDueDate!.Value)
+                .FirstOrDefault();
+
+            <div class="col-md-6 col-lg-4">
+                <div class="vet-pet-card h-100 d-flex flex-column">
+                    <div class="vet-card-ribbon"></div>
+                    <div class="p-4 d-flex flex-column flex-grow-1">
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            @if (!string.IsNullOrEmpty(pet.PhotoUrl))
+                            {
+                                <img src="@pet.PhotoUrl" alt="@pet.Name" class="vet-pet-avatar" />
+                            }
+                            else
+                            {
+                                <div class="vet-pet-avatar" style="background:@style.BgColor; color:@style.TextColor;">
+                                    <i class="bi @style.Icon"></i>
+                                </div>
+                            }
+                            <div class="min-w-0">
+                                <h5 class="fw-bold mb-1 text-truncate">@pet.Name</h5>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <span class="badge rounded-pill" style="background:@style.BgColor; color:@style.TextColor;">@pet.Species</span>
+                                    <span class="badge rounded-pill text-bg-light border text-secondary">@pet.Breed</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-3 text-center">
+                            <div class="col-6">
+                                <div class="p-2 rounded-3 bg-light">
+                                    <div class="small text-muted">Yaş</div>
+                                    <div class="fw-bold small text-dark">@PetUiHelper.GetAgeText(pet.BirthDate)</div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="p-2 rounded-3 bg-light">
+                                    <div class="small text-muted">Kilo</div>
+                                    <div class="fw-bold small text-dark">@pet.WeightKg.ToString("0.#") kg</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(pet.Notes))
+                        {
+                            <p class="small text-muted mb-3">
+                                <i class="bi bi-journal-medical me-1" style="color:var(--vet-primary);"></i>@pet.Notes
+                            </p>
+                        }
+
+                        <div class="mb-3">
+                            @if (nextVaccine != null && nextVaccine.NextDueDate.HasValue)
+                            {
+                                var daysLeft = (nextVaccine.NextDueDate.Value.Date - today).Days;
+                                if (daysLeft < 0)
+                                {
+                                    <div class="p-2 px-3 rounded-3 small d-flex justify-content-between align-items-center" style="background:#fef2f2; color:#b91c1c;">
+                                        <span><i class="bi bi-exclamation-circle-fill me-1"></i>@nextVaccine.VaccineName</span>
+                                        <span class="fw-bold">@Math.Abs(daysLeft) gün gecikti</span>
+                                    </div>
+                                }
+                                else if (daysLeft <= 30)
+                                {
+                                    <div class="p-2 px-3 rounded-3 small d-flex justify-content-between align-items-center" style="background:#fffbeb; color:#b45309;">
+                                        <span><i class="bi bi-clock-fill me-1"></i>@nextVaccine.VaccineName</span>
+                                        <span class="fw-bold">@daysLeft gün kaldı</span>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="p-2 px-3 rounded-3 small d-flex justify-content-between align-items-center" style="background:#f0fdfa; color:#0f766e;">
+                                        <span><i class="bi bi-shield-check me-1"></i>@nextVaccine.VaccineName</span>
+                                        <span class="fw-semibold">@nextVaccine.NextDueDate.Value.ToString("dd.MM.yyyy")</span>
+                                    </div>
+                                }
+                            }
+                            else
+                            {
+                                <div class="p-2 px-3 rounded-3 small bg-light text-muted">
+                                    <i class="bi bi-shield me-1"></i>Henüz planlı aşı kaydı yok
+                                </div>
+                            }
+                        </div>
+
+                        <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center gap-2">
+                            <a asp-action="Details" asp-route-id="@pet.Id" class="btn btn-sm btn-vet flex-grow-1">
+                                <i class="bi bi-clipboard2-pulse me-1"></i>Profil &amp; Aşılar (@pet.Vaccinations.Count)
+                            </a>
+                            <a asp-action="Edit" asp-route-id="@pet.Id" class="btn btn-sm btn-outline-primary rounded-3" title="Düzenle">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <form asp-action="Delete" asp-route-id="@pet.Id" method="post" class="d-inline" onsubmit="return confirm('@pet.Name profilini ve aşı geçmişini silmek istediğinize emin misiniz?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger rounded-3" title="Sil">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

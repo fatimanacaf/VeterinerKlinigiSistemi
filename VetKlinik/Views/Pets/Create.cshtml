@@ -1,0 +1,103 @@
+@model VetKlinik.Models.ViewModels.PetFormViewModel
+@{
+    ViewData["Title"] = "Yeni Evcil Hayvan Ekle";
+    string[] commonSpecies = { "Kedi", "Köpek", "Kuş", "Tavşan", "Egzotik", "Diğer" };
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="vet-form-card">
+            <div class="vet-card-ribbon"></div>
+            <div class="p-4 p-md-5">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <h3 class="fw-bold mb-0"><i class="bi bi-heart-pulse me-2" style="color:var(--vet-primary);"></i>Yeni Evcil Hayvan Ekle</h3>
+                        <p class="text-muted small mb-0">Minik dostunuzun sağlık profilini oluşturun.</p>
+                    </div>
+                    <a asp-action="Index" class="btn btn-vet-outline btn-sm"><i class="bi bi-arrow-left me-1"></i>Listeye Dön</a>
+                </div>
+
+                <form asp-action="Create" method="post" enctype="multipart/form-data">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3 small"></div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Name" class="form-label small fw-semibold"></label>
+                            <input asp-for="Name" class="form-control" placeholder="Örn: Pamuk, Tarçın, Max" />
+                            <span asp-validation-for="Name" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Breed" class="form-label small fw-semibold"></label>
+                            <input asp-for="Breed" class="form-control" placeholder="Örn: British Shorthair, Golden Retriever" />
+                            <span asp-validation-for="Breed" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Species" class="form-label small fw-semibold"></label>
+                        <div class="d-flex flex-wrap gap-2 mb-2">
+                            @foreach (var sp in commonSpecies)
+                            {
+                                <button type="button" class="vet-species-btn @(Model.Species == sp ? "active" : "")" onclick="selectSpecies('@sp', this)">@sp</button>
+                            }
+                        </div>
+                        <input asp-for="Species" id="speciesInput" class="form-control" placeholder="Tür adı" />
+                        <span asp-validation-for="Species" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="BirthDate" class="form-label small fw-semibold"></label>
+                            <input asp-for="BirthDate" type="date" max="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control" />
+                            <span asp-validation-for="BirthDate" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="WeightKgInput" class="form-label small fw-semibold"></label>
+                            <input asp-for="WeightKgInput" type="text" inputmode="decimal" class="form-control" placeholder="Örn: 4.2" />
+                            <span asp-validation-for="WeightKgInput" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="PhotoFile" class="form-label small fw-semibold"></label>
+                        <input asp-for="PhotoFile" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control" onchange="previewPetPhoto(event)" />
+                        <span asp-validation-for="PhotoFile" class="text-danger small"></span>
+                        <div class="mt-2 d-none" id="photoPreviewWrap">
+                            <img id="photoPreview" src="#" alt="Önizleme" class="vet-pet-avatar" style="width:92px; height:92px;" />
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Notes" class="form-label small fw-semibold"></label>
+                        <textarea asp-for="Notes" rows="3" class="form-control" placeholder="Alerji, kronik durum, beslenme alışkanlığı veya mizaç notları..."></textarea>
+                        <span asp-validation-for="Notes" class="text-danger small"></span>
+                    </div>
+
+                    <button type="submit" class="btn btn-vet px-4"><i class="bi bi-check-lg me-1"></i>Profili Oluştur</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        function selectSpecies(name, btn) {
+            document.getElementById('speciesInput').value = name;
+            document.querySelectorAll('.vet-species-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        }
+        function previewPetPhoto(event) {
+            const file = event.target.files[0];
+            const wrap = document.getElementById('photoPreviewWrap');
+            const img = document.getElementById('photoPreview');
+            if (file) {
+                img.src = URL.createObjectURL(file);
+                wrap.classList.remove('d-none');
+            } else {
+                wrap.classList.add('d-none');
+            }
+        }
+    </script>
+}

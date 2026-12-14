@@ -45,6 +45,19 @@
                                 <i class="bi bi-hospital me-1"></i>Klinikler
                             </a>
                         </li>
+                        @if (User.IsInRole(Roles.Uye))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link vet-nav-link" asp-controller="Pets" asp-action="Index">
+                                    <i class="bi bi-heart-fill me-1" style="color:var(--vet-primary);"></i>Evcil Hayvanlarım
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link vet-nav-link" asp-controller="Pets" asp-action="VaccineCalendar">
+                                    <i class="bi bi-shield-plus me-1" style="color:var(--vet-warm);"></i>Aşı Takvimi
+                                </a>
+                            </li>
+                        }
                         @if (User.IsInRole(Roles.Admin))
                         {
                             <li class="nav-item dropdown">

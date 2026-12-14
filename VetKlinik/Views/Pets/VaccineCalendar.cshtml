@@ -1,0 +1,152 @@
+@model VetKlinik.Models.ViewModels.VaccineCalendarViewModel
+@{
+    ViewData["Title"] = "Aşı Takvimi";
+    var today = DateTime.Today;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="fw-bold mb-0"><i class="bi bi-shield-plus me-2" style="color:var(--vet-primary);"></i>Genel Aşı Takvimi</h2>
+        <p class="text-muted small mb-0">Tüm evcil hayvanlarınızın geciken, yaklaşan ve güncel aşı dozlarını tek ekranda izleyin.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-vet-outline btn-sm">
+        <i class="bi bi-heart-fill me-1"></i>Evcil Hayvanlarım
+    </a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="vet-kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <div class="vet-icon-circle" style="background:#fee2e2; color:#dc2626;"><i class="bi bi-exclamation-octagon-fill"></i></div>
+                <span class="badge rounded-pill text-bg-danger">Acil</span>
+            </div>
+            <div class="fs-2 fw-bold text-danger">@Model.Overdue.Count</div>
+            <div class="small text-muted fw-semibold">Geciken Aşı Dozu</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="vet-kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <div class="vet-icon-circle" style="background:#fef3c7; color:#d97706;"><i class="bi bi-clock-fill"></i></div>
+                <span class="badge rounded-pill text-bg-warning text-dark">30 Gün</span>
+            </div>
+            <div class="fs-2 fw-bold text-warning-emphasis">@Model.DueSoon.Count</div>
+            <div class="small text-muted fw-semibold">Yaklaşan Aşı Dozu</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="vet-kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <div class="vet-icon-circle" style="background:#f0fdfa; color:#0f766e;"><i class="bi bi-shield-check"></i></div>
+                <span class="badge rounded-pill text-bg-success">Güncel</span>
+            </div>
+            <div class="fs-2 fw-bold" style="color:var(--vet-primary);">@Model.UpcomingOrCompleted.Count</div>
+            <div class="small text-muted fw-semibold">Planlı / Tamamlanan Kayıt</div>
+        </div>
+    </div>
+</div>
+
+@if (!Model.Pets.Any())
+{
+    <div class="vet-form-card text-center p-5">
+        <h5 class="fw-bold mb-2">Aşı takibi için önce evcil hayvan ekleyin</h5>
+        <p class="text-muted small mb-3">Profil oluşturduktan sonra aşı geçmişini ve hatırlatma tarihlerini kaydedebilirsiniz.</p>
+        <a asp-action="Create" class="btn btn-vet">Evcil Hayvan Ekle</a>
+    </div>
+}
+else
+{
+    @if (Model.Overdue.Any())
+    {
+        <div class="vet-table-card mb-4">
+            <div class="p-3 px-4 border-bottom" style="background:#fef2f2;">
+                <h5 class="fw-bold mb-0 text-danger"><i class="bi bi-exclamation-triangle-fill me-2"></i>Geciken Aşılar</h5>
+            </div>
+            <div class="p-4 d-flex flex-column gap-3">
+                @foreach (var v in Model.Overdue)
+                {
+                    var days = (today - v.NextDueDate!.Value.Date).Days;
+                    <div class="vet-timeline-item is-overdue d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div>
+                            <a asp-action="Details" asp-route-id="@v.PetId" class="fw-bold text-dark text-decoration-none">@v.Pet?.Name</a>
+                            <span class="text-muted small">(@v.Pet?.Species)</span>
+                            <div class="fw-semibold text-danger">@v.VaccineName</div>
+                            <div class="small text-secondary">Sonraki Doz Tarihi: <strong>@v.NextDueDate.Value.ToString("dd.MM.yyyy")</strong></div>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge rounded-pill text-bg-danger">@days gün gecikti</span>
+                            <a asp-action="Details" asp-route-id="@v.PetId" class="btn btn-sm btn-outline-dark rounded-3">Profile Git</a>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    @if (Model.DueSoon.Any())
+    {
+        <div class="vet-table-card mb-4">
+            <div class="p-3 px-4 border-bottom" style="background:#fffbeb;">
+                <h5 class="fw-bold mb-0 text-warning-emphasis"><i class="bi bi-bell-fill me-2"></i>30 Gün İçinde Yaklaşan Aşılar</h5>
+            </div>
+            <div class="p-4 d-flex flex-column gap-3">
+                @foreach (var v in Model.DueSoon)
+                {
+                    var days = (v.NextDueDate!.Value.Date - today).Days;
+                    <div class="vet-timeline-item is-soon d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div>
+                            <a asp-action="Details" asp-route-id="@v.PetId" class="fw-bold text-dark text-decoration-none">@v.Pet?.Name</a>
+                            <span class="text-muted small">(@v.Pet?.Species)</span>
+                            <div class="fw-semibold">@v.VaccineName</div>
+                            <div class="small text-secondary">Yapıldı: @v.DateAdministered.ToString("dd.MM.yyyy") • Sonraki Doz: <strong>@v.NextDueDate.Value.ToString("dd.MM.yyyy")</strong></div>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge rounded-pill text-bg-warning text-dark">@days gün kaldı</span>
+                            <a asp-action="Details" asp-route-id="@v.PetId" class="btn btn-sm btn-outline-dark rounded-3">Profile Git</a>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    <div class="vet-table-card">
+        <div class="p-3 px-4 border-bottom d-flex justify-content-between align-items-center">
+            <h5 class="fw-bold mb-0"><i class="bi bi-shield-check me-2" style="color:var(--vet-primary);"></i>Güncel ve Planlı Aşılar</h5>
+            <span class="small text-muted">@Model.UpcomingOrCompleted.Count kayıt</span>
+        </div>
+        <div class="p-4">
+            @if (!Model.UpcomingOrCompleted.Any())
+            {
+                <div class="text-center text-muted small py-3">Bu kategoride kayıt bulunmuyor.</div>
+            }
+            else
+            {
+                <div class="d-flex flex-column gap-3">
+                    @foreach (var v in Model.UpcomingOrCompleted)
+                    {
+                        <div class="vet-timeline-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <div>
+                                <a asp-action="Details" asp-route-id="@v.PetId" class="fw-bold text-dark text-decoration-none">@v.Pet?.Name</a>
+                                <span class="text-muted small">(@v.Pet?.Species)</span>
+                                <div class="fw-semibold">@v.VaccineName</div>
+                                <div class="small text-secondary">
+                                    Yapıldı: <strong>@v.DateAdministered.ToString("dd.MM.yyyy")</strong>
+                                    @if (v.NextDueDate.HasValue)
+                                    {
+                                        <span class="ms-2">• Sonraki Doz: <strong>@v.NextDueDate.Value.ToString("dd.MM.yyyy")</strong></span>
+                                    }
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge rounded-pill text-bg-success">Güncel</span>
+                                <a asp-action="Details" asp-route-id="@v.PetId" class="btn btn-sm btn-vet-outline">Detay</a>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+}
