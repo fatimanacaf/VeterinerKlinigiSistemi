@@ -1,0 +1,306 @@
+@using VetKlinik.Data
+@{
+    ViewData["Title"] = "AI Asistan & MCP";
+    var pets = ViewBag.Pets as List<VetKlinik.Models.Pet> ?? new();
+    string defaultDate = ViewBag.DefaultDate ?? DateTime.Today.AddDays(1).ToString("yyyy-MM-dd");
+    bool isMember = User.IsInRole(Roles.Uye);
+}
+
+<div class="vet-ai-banner p-4 p-lg-5 mb-4">
+    <div class="row align-items-center g-3">
+        <div class="col-lg-8">
+            <span class="vet-pill mb-2"><i class="bi bi-stars text-warning"></i>Yapay Zekâ Sağlık Asistanı • MCP JSON-RPC 2.0</span>
+            <h1 class="h2 fw-bold mb-1">VetKlinik AI Asistan &amp; MCP Merkezi</h1>
+            <p class="mb-0 opacity-90">
+                Evcil hayvanınızın sağlık geçmişi, aşı takvimi ve belirtilerini canlı <strong>Model Context Protocol (MCP)</strong> araçlarıyla analiz edin; uygun hekim ve bakım önerisi alın.
+            </p>
+        </div>
+        <div class="col-lg-4 text-lg-end">
+            <span class="vet-pill">
+                <i class="bi bi-cpu-fill text-warning"></i>
+                <span>MCP Sunucu: <code>POST /mcp</code> Aktif</span>
+            </span>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Sol: AI Saglik & Bakim Asistani -->
+    <div class="col-lg-7">
+        <div class="vet-chat-box">
+            <div class="p-3 px-4 border-bottom bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="vet-brand-icon" style="width:36px; height:36px; font-size:1rem;">
+                        <i class="bi bi-robot"></i>
+                    </div>
+                    <div>
+                        <div class="fw-bold small">AI Veteriner Bakım &amp; Triyaj Asistanı</div>
+                        <div class="text-muted" style="font-size:0.75rem;">Canlı veritabanı + MCP araç destekli ön değerlendirme</div>
+                    </div>
+                </div>
+                <div class="d-flex gap-2">
+                    @if (pets.Any())
+                    {
+                        <select id="aiPetSelect" class="form-select form-select-sm rounded-pill" style="min-width:170px;">
+                            @foreach (var p in pets)
+                            {
+                                <option value="@p.Id" data-species="@p.Species">@p.Name (@p.Species)</option>
+                            }
+                            <option value="" data-species="Genel">Genel Danışma</option>
+                        </select>
+                    }
+                    else
+                    {
+                        <select id="aiSpeciesSelect" class="form-select form-select-sm rounded-pill">
+                            <option value="Kedi">Kedi</option>
+                            <option value="Köpek">Köpek</option>
+                            <option value="Kuş">Kuş</option>
+                            <option value="Tavşan">Tavşan</option>
+                        </select>
+                    }
+                </div>
+            </div>
+
+            <!-- Hizli Soru Cipleri -->
+            <div class="px-4 py-2 bg-white border-bottom d-flex flex-wrap gap-2">
+                <button type="button" class="vet-prompt-chip" onclick="sendQuickPrompt('Aşı takvimini kontrol edip yaklaşan veya geciken aşılar için öneri ver.')">
+                    <i class="bi bi-shield-check me-1"></i>Aşı Analizi
+                </button>
+                <button type="button" class="vet-prompt-chip" onclick="sendQuickPrompt('Dünden beri iştahsızlık ve hafif halsizlik var, ne yapmalıyım?')">
+                    <i class="bi bi-thermometer-half me-1"></i>İştahsızlık &amp; Halsizlik
+                </button>
+                <button type="button" class="vet-prompt-chip" onclick="sendQuickPrompt('Tüy dökülmesi ve kaşıntı için hangi kliniğe ve hekime randevu almalıyım?')">
+                    <i class="bi bi-bandaid me-1"></i>Deri &amp; Kaşıntı
+                </button>
+                <button type="button" class="vet-prompt-chip" onclick="sendQuickPrompt('Diş taşı ve ağız kokusu için bakım önerisi ve uygun hizmet nedir?')">
+                    <i class="bi bi-emoji-smile me-1"></i>Diş Bakımı
+                </button>
+            </div>
+
+            <!-- Sohbet Akisi -->
+            <div id="chatFeed" class="vet-chat-feed d-flex flex-column gap-3">
+                <div class="vet-msg-ai">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <span class="badge rounded-pill text-bg-success bg-opacity-10 text-success">VetKlinik AI</span>
+                        <span class="small text-muted">MCP Bağlantısı Hazır</span>
+                    </div>
+                    <p class="small mb-0 text-dark">
+                        Merhaba! Yukarıdan evcil hayvanınızı seçip belirtileri, aşı durumunu veya bakım sorularınızı yazabilirsiniz.
+                        Arka planda canlı <strong>MCP araçlarını</strong> çağırarak aşı kayıtlarınızı, uygun klinikleri ve müsait hekimleri kontrol edip size özet sunacağım.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Mesaj Girisi -->
+            <div class="p-3 bg-white border-top">
+                <form id="aiForm" class="d-flex gap-2">
+                    <input type="text" id="aiMessageInput" class="form-control rounded-pill px-4" placeholder="Belirti, aşı veya bakım sorunuzu yazın..." required />
+                    <button type="submit" id="aiSendBtn" class="btn btn-vet rounded-pill px-4 flex-shrink-0">
+                        <i class="bi bi-send-fill me-1"></i>Sor
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sag: Canli MCP JSON-RPC 2.0 Konsolu -->
+    <div class="col-lg-5">
+        <div class="vet-table-card mb-3">
+            <div class="p-3 px-4 border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0"><i class="bi bi-plug-fill me-2" style="color:var(--vet-primary);"></i>Canlı MCP Sunucu Testi</h6>
+                <span class="badge rounded-pill text-bg-light border text-secondary">JSON-RPC 2.0</span>
+            </div>
+            <div class="p-3">
+                <p class="small text-muted mb-2">
+                    Harici AI istemcileri (Claude Desktop, Cursor, VS Code) <code>POST /mcp</code> adresinden aşağıdaki araçları doğrudan çağırabilir:
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-sm btn-vet-outline" onclick="runMcp('initialize', {})">
+                        1. initialize
+                    </button>
+                    <button type="button" class="btn btn-sm btn-vet-outline" onclick="runMcp('tools/list', {})">
+                        2. tools/list
+                    </button>
+                    <button type="button" class="btn btn-sm btn-vet" onclick="runMcpTool('list_clinics', {})">
+                        list_clinics
+                    </button>
+                    <button type="button" class="btn btn-sm btn-vet" onclick="runMcpTool('find_available_vets', { date: '@defaultDate' })">
+                        find_available_vets
+                    </button>
+                    <button type="button" class="btn btn-sm btn-vet" onclick="runMcpTool('assess_pet_symptoms', { species: 'Kedi', symptoms: 'Kaşıntı ve tüy dökülmesi var' })">
+                        assess_pet_symptoms
+                    </button>
+                    @if (pets.Any())
+                    {
+                        <button type="button" class="btn btn-sm btn-vet" onclick="runMcpTool('get_pet_health_summary', { petId: @pets.First().Id })">
+                            get_pet_health_summary
+                        </button>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="vet-json-console">
+            <div class="px-4 py-3 border-bottom border-secondary border-opacity-25 d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi bi-terminal-fill text-info"></i>
+                    <span class="fw-bold small">MCP JSON-RPC Konsolu</span>
+                </div>
+                <span id="mcpStatusBadge" class="badge rounded-pill text-bg-secondary">Hazır</span>
+            </div>
+            <pre id="mcpOutput" class="vet-json-body" style="max-height: 410px;">Yukarıdaki MCP butonlarından birine tıklayarak canlı JSON-RPC 2.0 yanıtını inceleyin...</pre>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const isMember = @(isMember ? "true" : "false");
+        const chatFeed = document.getElementById('chatFeed');
+        const aiForm = document.getElementById('aiForm');
+        const aiInput = document.getElementById('aiMessageInput');
+        const aiSendBtn = document.getElementById('aiSendBtn');
+
+        function escapeHtml(str) {
+            return (str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function formatBold(str) {
+            return escapeHtml(str).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+        }
+
+        function sendQuickPrompt(text) {
+            aiInput.value = text;
+            aiForm.dispatchEvent(new Event('submit'));
+        }
+
+        aiForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const message = aiInput.value.trim();
+            if (!message) return;
+
+            const petSelect = document.getElementById('aiPetSelect');
+            const speciesSelect = document.getElementById('aiSpeciesSelect');
+            const petId = petSelect && petSelect.value ? parseInt(petSelect.value, 10) : null;
+            const species = petSelect
+                ? (petSelect.options[petSelect.selectedIndex]?.getAttribute('data-species') || 'Evcil Hayvan')
+                : (speciesSelect ? speciesSelect.value : 'Kedi');
+
+            // Kullanici balonu
+            const userDiv = document.createElement('div');
+            userDiv.className = 'vet-msg-user small';
+            userDiv.textContent = message;
+            chatFeed.appendChild(userDiv);
+
+            // Yukleniyor balonu
+            const loadingDiv = document.createElement('div');
+            loadingDiv.className = 'vet-msg-ai small text-muted';
+            loadingDiv.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>MCP araçları sorgulanıyor ve değerlendirme hazırlanıyor...';
+            chatFeed.appendChild(loadingDiv);
+            chatFeed.scrollTop = chatFeed.scrollHeight;
+
+            aiInput.value = '';
+            aiSendBtn.disabled = true;
+
+            try {
+                const res = await fetch('/AiAssistant/Ask', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ petId, species, message })
+                });
+
+                const data = await res.json();
+                loadingDiv.remove();
+
+                const aiDiv = document.createElement('div');
+                aiDiv.className = 'vet-msg-ai';
+
+                const badgeColor = data.urgencyColor === 'danger' ? 'text-bg-danger'
+                    : data.urgencyColor === 'warning' ? 'text-bg-warning text-dark'
+                    : data.urgencyColor === 'info' ? 'text-bg-info text-dark'
+                    : 'text-bg-success';
+
+                let toolsHtml = '';
+                if (data.usedTools && data.usedTools.length) {
+                    toolsHtml = '<div class="d-flex flex-wrap gap-1 mb-2">' +
+                        data.usedTools.map(t => `<span class="vet-mcp-badge" title="${escapeHtml(t.summary)}"><i class="bi bi-wrench-adjustable"></i>${escapeHtml(t.toolName)}</span>`).join('') +
+                        '</div>';
+                }
+
+                let tipsHtml = '';
+                if (data.careTips && data.careTips.length) {
+                    tipsHtml = '<ul class="small text-secondary ps-3 mb-2">' +
+                        data.careTips.map(t => `<li class="mb-1">${escapeHtml(t)}</li>`).join('') +
+                        '</ul>';
+                }
+
+                let ctaHtml = '';
+                if (data.recommendedClinicName && data.recommendedServiceName) {
+                    const priceText = data.recommendedPrice ? ` • ${Number(data.recommendedPrice).toLocaleString('tr-TR')} ₺` : '';
+                    const vetText = data.recommendedVetName ? ` • ${escapeHtml(data.recommendedVetName)}` : '';
+                    const btnHtml = isMember
+                        ? `<a href="/Appointments/Create?clinicId=${data.recommendedClinicId}${petId ? '&petId=' + petId : ''}" class="btn btn-sm btn-vet rounded-pill px-3">Randevu Al <i class="bi bi-arrow-right ms-1"></i></a>`
+                        : `<a href="/Account/Login" class="btn btn-sm btn-vet-outline rounded-pill px-3">Randevu için Giriş</a>`;
+
+                    ctaHtml = `
+                        <div class="p-2 px-3 rounded-4 mt-2 d-flex flex-wrap justify-content-between align-items-center gap-2" style="background:#f0fdfa; border:1px solid #99f6e4;">
+                            <div class="small">
+                                <div class="fw-bold text-dark">${escapeHtml(data.recommendedServiceName)}${priceText}</div>
+                                <div class="text-muted">${escapeHtml(data.recommendedClinicName)}${vetText}</div>
+                            </div>
+                            ${btnHtml}
+                        </div>`;
+                }
+
+                aiDiv.innerHTML = `
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <span class="badge rounded-pill ${badgeColor}">Öncelik: ${escapeHtml(data.urgencyLevel)}</span>
+                        <span class="small text-muted" style="font-size:0.74rem;"><i class="bi bi-cpu me-1"></i>${escapeHtml(data.provider)}</span>
+                    </div>
+                    ${toolsHtml}
+                    <p class="small text-dark mb-2">${formatBold(data.answer)}</p>
+                    ${tipsHtml}
+                    ${ctaHtml}
+                `;
+
+                chatFeed.appendChild(aiDiv);
+                chatFeed.scrollTop = chatFeed.scrollHeight;
+            } catch (err) {
+                loadingDiv.innerHTML = '<span class="text-danger">Bir hata oluştu: ' + escapeHtml(err.message) + '</span>';
+            } finally {
+                aiSendBtn.disabled = false;
+                aiInput.focus();
+            }
+        });
+
+        async function runMcp(method, params) {
+            const out = document.getElementById('mcpOutput');
+            const badge = document.getElementById('mcpStatusBadge');
+            badge.className = 'badge rounded-pill text-bg-info';
+            badge.textContent = 'Çalışıyor...';
+
+            const payload = { jsonrpc: '2.0', id: Date.now(), method, params };
+            try {
+                const res = await fetch('/mcp', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const json = await res.json();
+                badge.className = res.ok ? 'badge rounded-pill text-bg-success' : 'badge rounded-pill text-bg-danger';
+                badge.textContent = res.status + ' OK';
+                out.textContent = JSON.stringify(json, null, 2);
+            } catch (err) {
+                badge.className = 'badge rounded-pill text-bg-danger';
+                badge.textContent = 'Hata';
+                out.textContent = err.message;
+            }
+        }
+
+        function runMcpTool(name, args) {
+            runMcp('tools/call', { name, arguments: args });
+        }
+
+        runMcp('tools/list', {});
+    </script>
+}

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
 using VetKlinik.Models;
+using VetKlinik.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -33,13 +34,13 @@ builder.Services.ConfigureApplicationCookie(options =>
 
     options.Events.OnRedirectToLogin = ctx =>
     {
-        if (ctx.Request.Path.StartsWithSegments("/api"))
+        if (ctx.Request.Path.StartsWithSegments("/api") || ctx.Request.Path.StartsWithSegments("/mcp"))
         {
             ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
             ctx.Response.ContentType = "application/json; charset=utf-8";
             return ctx.Response.WriteAsync(JsonSerializer.Serialize(new
             {
-                error = "Bu API uç noktası için oturum açmanız gerekiyor (401 Unauthorized)."
+                error = "Bu uç nokta için oturum açmanız gerekiyor (401 Unauthorized)."
             }));
         }
         ctx.Response.Redirect(ctx.RedirectUri);
@@ -48,19 +49,23 @@ builder.Services.ConfigureApplicationCookie(options =>
 
     options.Events.OnRedirectToAccessDenied = ctx =>
     {
-        if (ctx.Request.Path.StartsWithSegments("/api"))
+        if (ctx.Request.Path.StartsWithSegments("/api") || ctx.Request.Path.StartsWithSegments("/mcp"))
         {
             ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
             ctx.Response.ContentType = "application/json; charset=utf-8";
             return ctx.Response.WriteAsync(JsonSerializer.Serialize(new
             {
-                error = "Bu API işlemi için rol yetkiniz bulunmuyor (403 Forbidden)."
+                error = "Bu işlem için rol yetkiniz bulunmuyor (403 Forbidden)."
             }));
         }
         ctx.Response.Redirect(ctx.RedirectUri);
         return Task.CompletedTask;
     };
 });
+
+builder.Services.AddHttpClient();
+builder.Services.AddScoped<VetMcpToolService>();
+builder.Services.AddScoped<VetAiAssistantService>();
 
 builder.Services.AddControllersWithViews()
     .AddJsonOptions(options =>
