@@ -1,0 +1,142 @@
+@model IEnumerable<VetKlinik.Models.Appointment>
+@using VetKlinik.Models.Enums
+@using VetKlinik.Models.ViewModels
+@{
+    ViewData["Title"] = "Randevularım";
+    var appointments = Model.ToList();
+    string activeFilter = ViewBag.ActiveFilter ?? "all";
+}
+
+<div class="vet-member-banner p-4 p-lg-5 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <span class="vet-pill mb-2"><i class="bi bi-calendar2-check-fill text-warning"></i>Online Randevu Merkezi</span>
+            <h1 class="h2 fw-bold mb-1">Randevularım</h1>
+            <p class="mb-0 opacity-90">Yaklaşan randevularınızı, onay durumlarını ve veteriner hekim muayene notlarını takip edin.</p>
+        </div>
+        <a asp-action="Create" class="btn btn-light rounded-pill px-4 fw-bold" style="color:var(--vet-primary-dark);">
+            <i class="bi bi-plus-circle-fill me-2"></i>Yeni Randevu Al
+        </a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="vet-kpi-card h-100">
+            <div class="small text-muted fw-semibold">Toplam Randevu</div>
+            <div class="fs-2 fw-bold mt-1">@ViewBag.TotalCount</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="vet-kpi-card h-100">
+            <div class="small text-warning-emphasis fw-semibold">Onay Bekleyen</div>
+            <div class="fs-2 fw-bold text-warning-emphasis mt-1">@ViewBag.PendingCount</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="vet-kpi-card h-100">
+            <div class="small text-success fw-semibold">Onaylanan</div>
+            <div class="fs-2 fw-bold text-success mt-1">@ViewBag.ApprovedCount</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="vet-kpi-card h-100">
+            <div class="small text-primary fw-semibold">Tamamlanan</div>
+            <div class="fs-2 fw-bold text-primary mt-1">@ViewBag.CompletedCount</div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-body py-3 d-flex flex-wrap align-items-center gap-2">
+        <span class="small fw-bold text-muted me-1"><i class="bi bi-funnel me-1"></i>Filtrele:</span>
+        <a asp-action="Index" asp-route-filter="all" class="btn btn-sm rounded-pill @(activeFilter == "all" ? "btn-vet" : "btn-outline-secondary")">Tümü</a>
+        <a asp-action="Index" asp-route-filter="upcoming" class="btn btn-sm rounded-pill @(activeFilter == "upcoming" ? "btn-vet" : "btn-outline-secondary")">Yaklaşanlar</a>
+        <a asp-action="Index" asp-route-filter="pending" class="btn btn-sm rounded-pill @(activeFilter == "pending" ? "btn-vet" : "btn-outline-secondary")">Onay Bekleyen</a>
+        <a asp-action="Index" asp-route-filter="approved" class="btn btn-sm rounded-pill @(activeFilter == "approved" ? "btn-vet" : "btn-outline-secondary")">Onaylanan</a>
+        <a asp-action="Index" asp-route-filter="completed" class="btn btn-sm rounded-pill @(activeFilter == "completed" ? "btn-vet" : "btn-outline-secondary")">Tamamlanan</a>
+    </div>
+</div>
+
+@if (!appointments.Any())
+{
+    <div class="vet-form-card text-center p-5">
+        <div class="vet-icon-circle mx-auto mb-3" style="width:72px; height:72px; font-size:2rem; background:#f0fdfa; color:#0f766e;">
+            <i class="bi bi-calendar2-plus"></i>
+        </div>
+        <h4 class="fw-bold mb-2">Bu filtrede randevu bulunamadı</h4>
+        <p class="text-muted mb-4">Anlaşmalı kliniklerimizden ve uzman hekimlerimizden saniyeler içinde müsait saat seçebilirsiniz.</p>
+        <a asp-action="Create" class="btn btn-vet px-4"><i class="bi bi-plus-circle me-2"></i>Hemen Randevu Al</a>
+    </div>
+}
+else
+{
+    <div class="vet-table-card">
+        <div class="table-responsive">
+            <table class="table vet-table mb-0">
+                <thead>
+                    <tr>
+                        <th>Tarih &amp; Saat</th>
+                        <th>Evcil Hayvan</th>
+                        <th>Klinik &amp; Hizmet</th>
+                        <th>Hekim</th>
+                        <th>Ücret</th>
+                        <th>Durum &amp; Not</th>
+                        <th class="text-end">İşlem</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in appointments)
+                    {
+                        bool canCancel = (a.Status == AppointmentStatus.Bekliyor || a.Status == AppointmentStatus.Onaylandi)
+                                         && a.StartDateTime > DateTime.Now;
+                        <tr>
+                            <td>
+                                <div class="fw-bold">@a.StartDateTime.ToString("dd.MM.yyyy")</div>
+                                <div class="small text-muted">@a.StartDateTime.ToString("HH:mm") – @a.EndDateTime.ToString("HH:mm") (@a.DurationMinutes dk)</div>
+                            </td>
+                            <td>
+                                <a asp-controller="Pets" asp-action="Details" asp-route-id="@a.PetId" class="fw-bold text-dark text-decoration-none">
+                                    @a.Pet?.Name
+                                </a>
+                                <div class="small text-muted">@a.Pet?.Species</div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold">@a.Service?.Name</div>
+                                <div class="small text-muted">@a.Clinic?.Name</div>
+                            </td>
+                            <td class="small fw-semibold">@a.Veterinarian?.User?.FullName</td>
+                            <td class="fw-bold" style="color:var(--vet-primary);">@a.Price.ToString("N2") ₺</td>
+                            <td>
+                                <span class="badge rounded-pill @AppointmentUiHelper.GetStatusBadgeClass(a.Status)">
+                                    @AppointmentUiHelper.GetStatusText(a.Status)
+                                </span>
+                                @if (!string.IsNullOrWhiteSpace(a.ExaminationNote))
+                                {
+                                    <div class="small text-secondary mt-2 p-2 rounded-3 bg-light border">
+                                        <i class="bi bi-clipboard2-pulse me-1" style="color:var(--vet-primary);"></i>
+                                        <strong>Hekim Notu:</strong> @a.ExaminationNote
+                                    </div>
+                                }
+                            </td>
+                            <td class="text-end">
+                                @if (canCancel)
+                                {
+                                    <form asp-action="Cancel" asp-route-id="@a.Id" method="post" class="d-inline" onsubmit="return confirm('Bu randevuyu iptal etmek istediğinize emin misiniz?');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">
+                                            <i class="bi bi-x-circle me-1"></i>İptal
+                                        </button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="small text-muted">—</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

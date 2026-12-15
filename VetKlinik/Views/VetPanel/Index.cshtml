@@ -1,0 +1,143 @@
+@model VetKlinik.Models.ViewModels.VetPanelIndexViewModel
+@using VetKlinik.Models.Enums
+@using VetKlinik.Models.ViewModels
+@{
+    ViewData["Title"] = "Veteriner Hekim Paneli";
+}
+
+<div class="vet-doctor-banner p-4 p-lg-5 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <span class="vet-pill mb-2"><i class="bi bi-hospital-fill text-warning"></i>@Model.Veterinarian.Clinic?.Name</span>
+            <h1 class="h2 fw-bold mb-1">@Model.Veterinarian.User?.FullName</h1>
+            <p class="mb-0 opacity-75">@Model.Veterinarian.Specialty • Gelen randevuları onaylayın, muayene notlarını ve aşıları yönetin.</p>
+        </div>
+        <div class="vet-glass-panel px-4 py-3 text-center">
+            <div class="small opacity-75">Bugünkü Aktif Randevu</div>
+            <div class="fs-2 fw-bold">@Model.TodayCount</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="vet-kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="small fw-semibold text-warning-emphasis">Onay Bekleyen</span>
+                <i class="bi bi-hourglass-split text-warning fs-5"></i>
+            </div>
+            <div class="fs-2 fw-bold text-warning-emphasis">@Model.PendingCount</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="vet-kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="small fw-semibold" style="color:var(--vet-primary);">Bugünkü Program</span>
+                <i class="bi bi-calendar-event fs-5" style="color:var(--vet-primary);"></i>
+            </div>
+            <div class="fs-2 fw-bold" style="color:var(--vet-primary);">@Model.TodayCount</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="vet-kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="small fw-semibold text-success">Onaylanan</span>
+                <i class="bi bi-check-circle text-success fs-5"></i>
+            </div>
+            <div class="fs-2 fw-bold text-success">@Model.ApprovedCount</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="vet-kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="small fw-semibold text-primary">Tamamlanan</span>
+                <i class="bi bi-clipboard2-check text-primary fs-5"></i>
+            </div>
+            <div class="fs-2 fw-bold text-primary">@Model.CompletedCount</div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-body py-3 d-flex flex-wrap align-items-center gap-2">
+        <span class="small fw-bold text-muted me-1"><i class="bi bi-funnel me-1"></i>Görünüm:</span>
+        <a asp-action="Index" asp-route-filter="all" class="btn btn-sm rounded-pill @(Model.ActiveFilter == "all" ? "btn-vet" : "btn-outline-secondary")">Tümü</a>
+        <a asp-action="Index" asp-route-filter="pending" class="btn btn-sm rounded-pill @(Model.ActiveFilter == "pending" ? "btn-vet" : "btn-outline-secondary")">Onay Bekleyenler (@Model.PendingCount)</a>
+        <a asp-action="Index" asp-route-filter="today" class="btn btn-sm rounded-pill @(Model.ActiveFilter == "today" ? "btn-vet" : "btn-outline-secondary")">Bugün</a>
+        <a asp-action="Index" asp-route-filter="approved" class="btn btn-sm rounded-pill @(Model.ActiveFilter == "approved" ? "btn-vet" : "btn-outline-secondary")">Onaylananlar</a>
+        <a asp-action="Index" asp-route-filter="completed" class="btn btn-sm rounded-pill @(Model.ActiveFilter == "completed" ? "btn-vet" : "btn-outline-secondary")">Tamamlananlar</a>
+    </div>
+</div>
+
+<div class="vet-table-card">
+    <div class="table-responsive">
+        <table class="table vet-table mb-0">
+            <thead>
+                <tr>
+                    <th>Tarih &amp; Saat</th>
+                    <th>Hasta (Evcil Hayvan)</th>
+                    <th>Sahibi</th>
+                    <th>Hizmet</th>
+                    <th>Durum</th>
+                    <th class="text-end">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Appointments.Any())
+                {
+                    <tr><td colspan="6" class="text-center text-muted py-5">Bu kategoride randevu bulunmuyor.</td></tr>
+                }
+                @foreach (var a in Model.Appointments)
+                {
+                    Model.OwnersById.TryGetValue(a.Pet?.OwnerId ?? string.Empty, out var owner);
+                    <tr>
+                        <td>
+                            <div class="fw-bold">@a.StartDateTime.ToString("dd.MM.yyyy")</div>
+                            <div class="small text-muted">@a.StartDateTime.ToString("HH:mm") – @a.EndDateTime.ToString("HH:mm")</div>
+                        </td>
+                        <td>
+                            <div class="fw-bold">@a.Pet?.Name</div>
+                            <div class="small text-muted">@a.Pet?.Species • @a.Pet?.Breed</div>
+                        </td>
+                        <td class="small">
+                            <div class="fw-semibold">@(owner?.FullName ?? "-")</div>
+                            <div class="text-muted">@(owner?.PhoneNumber ?? owner?.Email)</div>
+                        </td>
+                        <td>
+                            <div class="fw-semibold small">@a.Service?.Name</div>
+                            <div class="small text-muted">@a.DurationMinutes dk • @a.Price.ToString("N0") ₺</div>
+                        </td>
+                        <td>
+                            <span class="badge rounded-pill @AppointmentUiHelper.GetStatusBadgeClass(a.Status)">
+                                @AppointmentUiHelper.GetStatusText(a.Status)
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            <div class="d-inline-flex flex-wrap gap-1 justify-content-end">
+                                @if (a.Status == AppointmentStatus.Bekliyor)
+                                {
+                                    <form asp-action="Approve" asp-route-id="@a.Id" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-sm btn-success rounded-pill px-3 fw-semibold">
+                                            <i class="bi bi-check-lg me-1"></i>Onayla
+                                        </button>
+                                    </form>
+                                    <form asp-action="Reject" asp-route-id="@a.Id" method="post" class="d-inline" onsubmit="return confirm('Bu randevuyu reddetmek istediğinize emin misiniz?');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">
+                                            <i class="bi bi-x-lg me-1"></i>Reddet
+                                        </button>
+                                    </form>
+                                }
+                                @if (a.Status == AppointmentStatus.Onaylandi || a.Status == AppointmentStatus.Tamamlandi)
+                                {
+                                    <a asp-action="Examine" asp-route-id="@a.Id" class="btn btn-sm btn-vet rounded-pill px-3">
+                                        <i class="bi bi-clipboard2-pulse me-1"></i>@(a.Status == AppointmentStatus.Tamamlandi ? "Muayene Notu" : "Muayene Et")
+                                    </a>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

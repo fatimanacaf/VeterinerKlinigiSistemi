@@ -1,4 +1,5 @@
 @model IEnumerable<VetKlinik.Models.Clinic>
+@using VetKlinik.Data
 @{
     ViewData["Title"] = "Ana Sayfa";
     var clinics = Model.ToList();
@@ -6,7 +7,6 @@
     var totalVets = clinics.Sum(c => c.Veterinarians.Count);
 }
 
-<!-- Hero Section -->
 <section class="vet-hero p-4 p-lg-5 mb-5">
     <div class="row align-items-center g-4 position-relative" style="z-index: 1;">
         <div class="col-lg-7">
@@ -31,10 +31,25 @@
                         <i class="bi bi-box-arrow-in-right me-2"></i>Giriş Yap
                     </a>
                 }
+                else if (User.IsInRole(Roles.Uye))
+                {
+                    <a asp-controller="Appointments" asp-action="Create" class="btn btn-light btn-lg rounded-pill px-4 fw-bold" style="color: var(--vet-primary-dark);">
+                        <i class="bi bi-calendar2-plus-fill me-2"></i>Hemen Randevu Al
+                    </a>
+                    <a asp-controller="Pets" asp-action="Index" class="btn btn-outline-light btn-lg rounded-pill px-4 fw-semibold">
+                        <i class="bi bi-heart-fill me-2"></i>Evcil Hayvanlarım
+                    </a>
+                }
+                else if (User.IsInRole(Roles.Veteriner))
+                {
+                    <a asp-controller="VetPanel" asp-action="Index" class="btn btn-light btn-lg rounded-pill px-4 fw-bold" style="color: var(--vet-primary-dark);">
+                        <i class="bi bi-clipboard2-pulse-fill me-2"></i>Veteriner Paneline Git
+                    </a>
+                }
                 else
                 {
-                    <a href="#klinikler" class="btn btn-light btn-lg rounded-pill px-4 fw-bold" style="color: var(--vet-primary-dark);">
-                        <i class="bi bi-hospital-fill me-2"></i>Klinikleri İncele
+                    <a asp-controller="Admin" asp-action="Index" class="btn btn-light btn-lg rounded-pill px-4 fw-bold" style="color: var(--vet-primary-dark);">
+                        <i class="bi bi-speedometer2 me-2"></i>Admin Paneline Git
                     </a>
                 }
             </div>
@@ -75,7 +90,6 @@
     </div>
 </section>
 
-<!-- Feature Highlights -->
 <section class="row g-3 mb-5">
     <div class="col-md-4">
         <div class="vet-feature-card h-100 d-flex gap-3 align-items-start">
@@ -112,7 +126,6 @@
     </div>
 </section>
 
-<!-- Clinics Section -->
 <section id="klinikler" class="mb-4">
     <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-2">
         <div>
@@ -189,7 +202,13 @@
                                 <strong class="text-dark">@clinic.Services.Count</strong> Hizmet •
                                 <strong class="text-dark">@clinic.Veterinarians.Count</strong> Hekim
                             </span>
-                            @if (User.Identity?.IsAuthenticated != true)
+                            @if (User.IsInRole(Roles.Uye))
+                            {
+                                <a asp-controller="Appointments" asp-action="Create" asp-route-clinicId="@clinic.Id" class="btn btn-sm btn-vet rounded-pill px-3">
+                                    Randevu Al <i class="bi bi-arrow-right ms-1"></i>
+                                </a>
+                            }
+                            else if (User.Identity?.IsAuthenticated != true)
                             {
                                 <a asp-controller="Account" asp-action="Login" class="text-decoration-none fw-semibold" style="color:var(--vet-primary);">
                                     Randevu için giriş <i class="bi bi-arrow-right"></i>
@@ -198,7 +217,7 @@
                             else
                             {
                                 <span class="badge rounded-pill" style="background:#f0fdfa; color:#0f766e;">
-                                    <i class="bi bi-check2-circle me-1"></i>Hazır
+                                    <i class="bi bi-check2-circle me-1"></i>Aktif
                                 </span>
                             }
                         </div>

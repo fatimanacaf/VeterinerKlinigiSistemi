@@ -49,12 +49,30 @@
                         {
                             <li class="nav-item">
                                 <a class="nav-link vet-nav-link" asp-controller="Pets" asp-action="Index">
-                                    <i class="bi bi-heart-fill me-1" style="color:var(--vet-primary);"></i>Evcil Hayvanlarım
+                                    <i class="bi bi-heart-fill me-1" style="color:var(--vet-primary);"></i>Hayvanlarım
                                 </a>
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link vet-nav-link" asp-controller="Pets" asp-action="VaccineCalendar">
-                                    <i class="bi bi-shield-plus me-1" style="color:var(--vet-warm);"></i>Aşı Takvimi
+                                    <i class="bi bi-shield-plus me-1" style="color:var(--vet-warm);"></i>Aşılar
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link vet-nav-link" asp-controller="Appointments" asp-action="Index">
+                                    <i class="bi bi-calendar2-check me-1" style="color:var(--vet-primary);"></i>Randevularım
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link vet-nav-link" asp-controller="Appointments" asp-action="Create">
+                                    <i class="bi bi-plus-circle-fill me-1 text-success"></i>Randevu Al
+                                </a>
+                            </li>
+                        }
+                        @if (User.IsInRole(Roles.Veteriner))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link vet-nav-link" asp-controller="VetPanel" asp-action="Index">
+                                    <i class="bi bi-clipboard2-pulse-fill me-1" style="color:var(--vet-primary);"></i>Veteriner Paneli
                                 </a>
                             </li>
                         }
