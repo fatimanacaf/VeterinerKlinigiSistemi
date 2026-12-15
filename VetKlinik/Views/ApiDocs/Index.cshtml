@@ -1,0 +1,247 @@
+@{
+    ViewData["Title"] = "REST API Merkezi";
+    var clinics = ViewBag.Clinics as List<VetKlinik.Models.Clinic> ?? new();
+    var vets = ViewBag.Vets as List<VetKlinik.Models.Veterinarian> ?? new();
+    string defaultDate = ViewBag.DefaultDate ?? DateTime.Today.AddDays(1).ToString("yyyy-MM-dd");
+}
+
+<div class="vet-api-banner p-4 p-lg-5 mb-4">
+    <div class="row align-items-center g-3">
+        <div class="col-lg-8">
+            <span class="vet-pill mb-2"><i class="bi bi-braces-asterisk text-warning"></i>ASP.NET Core REST API • LINQ Filtreleme</span>
+            <h1 class="h2 fw-bold mb-1">VetKlinik Canlı API Keşif Merkezi</h1>
+            <p class="mb-0 opacity-75">
+                Klinikler, uygun veteriner hekimler, müsait saatler, evcil hayvan aşıları ve randevular için tüm REST uç noktalarını canlı JSON çıktısıyla test edin.
+            </p>
+        </div>
+        <div class="col-lg-4 text-lg-end">
+            <button type="button" class="btn btn-light rounded-pill px-4 fw-bold" style="color:var(--vet-primary-dark);" onclick="callApi('/api/stats')">
+                <i class="bi bi-lightning-charge-fill me-1 text-warning"></i>Platform İstatistiklerini Çek
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Sol: Endpoint Listesi ve Canli Filtreler -->
+    <div class="col-lg-6 d-flex flex-column gap-3">
+        <!-- 1. Klinikler -->
+        <div class="vet-endpoint-card">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="vet-method-badge vet-method-get">GET</span>
+                    <code class="fw-bold text-dark">/api/clinics</code>
+                </div>
+                <span class="badge rounded-pill text-bg-light border text-secondary">Herkese Açık</span>
+            </div>
+            <p class="small text-muted mb-2">Aktif klinikleri hizmet ve hekim sayılarıyla birlikte LINQ aramasıyla listeler.</p>
+            <div class="input-group input-group-sm">
+                <input type="text" id="clinicSearch" class="form-control" placeholder="Arama (ör: Serdivan, Cerrahi)..." />
+                <button type="button" class="btn btn-vet btn-sm" onclick="testClinics()">
+                    <i class="bi bi-play-fill me-1"></i>Test Et
+                </button>
+            </div>
+        </div>
+
+        <!-- 2. Veteriner Filtreleme -->
+        <div class="vet-endpoint-card">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="vet-method-badge vet-method-get">GET</span>
+                    <code class="fw-bold text-dark">/api/veterinarians</code>
+                </div>
+                <span class="badge rounded-pill text-bg-light border text-secondary">LINQ Filtreli</span>
+            </div>
+            <p class="small text-muted mb-2">Klinik, uzmanlık alanı ve seçilen tarihte çalışma durumuna göre uygun hekimleri getirir.</p>
+            <div class="row g-2 mb-2">
+                <div class="col-sm-4">
+                    <select id="vetClinicId" class="form-select form-select-sm">
+                        <option value="">Tüm Klinikler</option>
+                        @foreach (var c in clinics)
+                        {
+                            <option value="@c.Id">@c.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-sm-4">
+                    <input type="text" id="vetSpecialty" class="form-control form-control-sm" placeholder="Uzmanlık (ör: Diş)" />
+                </div>
+                <div class="col-sm-4">
+                    <input type="date" id="vetDate" value="@defaultDate" class="form-control form-control-sm" />
+                </div>
+            </div>
+            <button type="button" class="btn btn-vet btn-sm" onclick="testVets()">
+                <i class="bi bi-play-fill me-1"></i>Uygun Hekimleri Sorgula
+            </button>
+        </div>
+
+        <!-- 3. Musait Saat Slotlari -->
+        <div class="vet-endpoint-card">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="vet-method-badge vet-method-get">GET</span>
+                    <code class="fw-bold text-dark">/api/veterinarians/{id}/available-slots</code>
+                </div>
+                <span class="badge rounded-pill text-bg-light border text-secondary">Çakışma Kontrollü</span>
+            </div>
+            <p class="small text-muted mb-2">Belirli bir hekimin seçilen tarihteki boş randevu slotlarını hesaplar.</p>
+            <div class="row g-2 mb-2">
+                <div class="col-sm-6">
+                    <select id="slotVetId" class="form-select form-select-sm">
+                        @foreach (var v in vets)
+                        {
+                            <option value="@v.Id">@(v.User?.FullName ?? "Hekim #" + v.Id)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-sm-6">
+                    <input type="date" id="slotDate" value="@defaultDate" class="form-control form-control-sm" />
+                </div>
+            </div>
+            <button type="button" class="btn btn-vet btn-sm" onclick="testSlots()">
+                <i class="bi bi-clock me-1"></i>Müsait Slotları Getir
+            </button>
+        </div>
+
+        <!-- 4. Evcil Hayvanlar & Asilar -->
+        <div class="vet-endpoint-card">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="vet-method-badge vet-method-get">GET</span>
+                    <code class="fw-bold text-dark">/api/pets</code>
+                </div>
+                <span class="badge rounded-pill text-bg-warning text-dark">Oturum Gerekli</span>
+            </div>
+            <p class="small text-muted mb-2">Üye kendi hayvanlarını, Admin/Veteriner tüm hastaları aşı özetiyle görür.</p>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-vet btn-sm" onclick="callApi('/api/pets')">
+                    <i class="bi bi-play-fill me-1"></i>Hayvanları Listele
+                </button>
+                <button type="button" class="btn btn-vet-outline btn-sm" onclick="callApi('/api/pets/1/vaccinations')">
+                    <i class="bi bi-shield-check me-1"></i>Pet #1 Aşıları
+                </button>
+            </div>
+        </div>
+
+        <!-- 5. Randevular -->
+        <div class="vet-endpoint-card">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="vet-method-badge vet-method-get">GET</span>
+                    <span class="vet-method-badge vet-method-post">POST</span>
+                    <code class="fw-bold text-dark">/api/appointments</code>
+                </div>
+                <span class="badge rounded-pill text-bg-warning text-dark">Rol Bazlı</span>
+            </div>
+            <p class="small text-muted mb-2">Giriş yapan kullanıcının rolüne göre randevularını tarih/durum filtresiyle döndürür; POST ile yeni randevu oluşturur.</p>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-vet btn-sm" onclick="callApi('/api/appointments')">
+                    <i class="bi bi-play-fill me-1"></i>Randevuları Çek
+                </button>
+                <button type="button" class="btn btn-vet-outline btn-sm" onclick="callApi('/api/appointments?status=Onaylandi')">
+                    Sadece Onaylananlar
+                </button>
+                <button type="button" class="btn btn-vet-outline btn-sm" onclick="callApi('/api/appointments?status=Bekliyor')">
+                    Bekleyenler
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sag: Canli JSON Konsolu -->
+    <div class="col-lg-6">
+        <div class="vet-json-console sticky-lg-top" style="top: 86px;">
+            <div class="px-4 py-3 border-bottom border-secondary border-opacity-25 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi bi-terminal-fill text-info"></i>
+                    <span class="fw-bold small">Canlı JSON Yanıt Konsolu</span>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span id="statusBadge" class="badge rounded-pill text-bg-secondary">Hazır</span>
+                    <span id="timeBadge" class="small text-secondary">0 ms</span>
+                    <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-2 py-0" onclick="copyJson()" title="JSON Kopyala">
+                        <i class="bi bi-clipboard"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="px-4 py-2 small border-bottom border-secondary border-opacity-25 text-info" style="background: rgba(255,255,255,0.03);">
+                <span class="text-secondary me-1">URL:</span>
+                <code id="lastUrl" class="text-warning">/api/stats</code>
+            </div>
+            <pre id="jsonOutput" class="vet-json-body">Sol taraftan herhangi bir uç noktadaki "Test Et" butonuna tıklayarak canlı API yanıtını görebilirsiniz...</pre>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        async function callApi(url) {
+            const output = document.getElementById('jsonOutput');
+            const statusBadge = document.getElementById('statusBadge');
+            const timeBadge = document.getElementById('timeBadge');
+            const lastUrl = document.getElementById('lastUrl');
+
+            lastUrl.textContent = url;
+            output.textContent = 'İstek gönderiliyor...';
+            statusBadge.className = 'badge rounded-pill text-bg-info';
+            statusBadge.textContent = 'Yükleniyor';
+
+            const start = performance.now();
+            try {
+                const res = await fetch(url, {
+                    headers: { 'Accept': 'application/json' }
+                });
+                const ms = Math.round(performance.now() - start);
+                timeBadge.textContent = ms + ' ms';
+
+                statusBadge.className = res.ok
+                    ? 'badge rounded-pill text-bg-success'
+                    : (res.status === 401 || res.status === 403 ? 'badge rounded-pill text-bg-warning text-dark' : 'badge rounded-pill text-bg-danger');
+                statusBadge.textContent = res.status + ' ' + res.statusText;
+
+                const text = await res.text();
+                try {
+                    const parsed = JSON.parse(text);
+                    output.textContent = JSON.stringify(parsed, null, 2);
+                } catch {
+                    output.textContent = text;
+                }
+            } catch (err) {
+                statusBadge.className = 'badge rounded-pill text-bg-danger';
+                statusBadge.textContent = 'Hata';
+                output.textContent = 'Bağlantı hatası: ' + err.message;
+            }
+        }
+
+        function testClinics() {
+            const q = document.getElementById('clinicSearch').value.trim();
+            const url = q ? '/api/clinics?search=' + encodeURIComponent(q) : '/api/clinics';
+            callApi(url);
+        }
+
+        function testVets() {
+            const params = new URLSearchParams();
+            const c = document.getElementById('vetClinicId').value;
+            const s = document.getElementById('vetSpecialty').value.trim();
+            const d = document.getElementById('vetDate').value;
+            if (c) params.append('clinicId', c);
+            if (s) params.append('specialty', s);
+            if (d) params.append('date', d);
+            const qs = params.toString();
+            callApi('/api/veterinarians' + (qs ? '?' + qs : ''));
+        }
+
+        function testSlots() {
+            const id = document.getElementById('slotVetId').value;
+            const d = document.getElementById('slotDate').value;
+            callApi('/api/veterinarians/' + id + '/available-slots?date=' + encodeURIComponent(d));
+        }
+
+        function copyJson() {
+            const text = document.getElementById('jsonOutput').textContent;
+            navigator.clipboard.writeText(text);
+        }
+
+        callApi('/api/stats');
+    </script>
+}
