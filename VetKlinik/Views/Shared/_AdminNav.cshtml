@@ -4,7 +4,12 @@
 <ul class="nav vet-subnav mb-4 gap-1 flex-wrap">
     <li class="nav-item">
         <a class="nav-link @(ctrl == "Admin" ? "active" : "")" asp-controller="Admin" asp-action="Index">
-            <i class="bi bi-grid-1x2 me-1"></i>Genel Bakış
+            <i class="bi bi-grid-1x2 me-1"></i>Genel Bakış &amp; Grafikler
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(ctrl == "AdminAppointments" ? "active" : "")" asp-controller="AdminAppointments" asp-action="Index">
+            <i class="bi bi-calendar2-week me-1"></i>Randevular
         </a>
     </li>
     <li class="nav-item">

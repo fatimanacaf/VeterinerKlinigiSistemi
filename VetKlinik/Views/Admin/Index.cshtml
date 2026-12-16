@@ -1,5 +1,6 @@
 @model VetKlinik.Models.ViewModels.AdminDashboardViewModel
-@using VetKlinik.Models.Enums
+@using System.Text.Json
+@using VetKlinik.Models.ViewModels
 @{
     ViewData["Title"] = "Admin Paneli";
 }
@@ -7,12 +8,15 @@
 <div class="vet-admin-banner p-4 p-lg-5 mb-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
         <div>
-            <span class="vet-pill mb-2"><i class="bi bi-shield-check text-warning"></i>Yönetim Merkezi</span>
+            <span class="vet-pill mb-2"><i class="bi bi-shield-check text-warning"></i>Yönetim &amp; Analitik Merkezi</span>
             <h1 class="h2 fw-bold mb-1">Admin Kontrol Paneli</h1>
-            <p class="mb-0 opacity-75">Tüm klinikleri, hizmet tarifelerini, uzman veterinerleri ve çalışma saatlerini tek ekrandan yönetin.</p>
+            <p class="mb-0 opacity-75">Klinik performansını, randevu dağılımlarını, hizmet tarifelerini ve uzman hekim kadrosunu yönetin.</p>
         </div>
         <div class="d-flex flex-wrap gap-2">
-            <a asp-controller="AdminClinics" asp-action="Create" class="btn btn-light rounded-pill px-3 fw-bold" style="color:var(--vet-primary-dark);">
+            <a asp-controller="AdminAppointments" asp-action="Index" class="btn btn-light rounded-pill px-3 fw-bold" style="color:var(--vet-primary-dark);">
+                <i class="bi bi-calendar2-week me-1"></i>Tüm Randevular
+            </a>
+            <a asp-controller="AdminClinics" asp-action="Create" class="btn btn-outline-light rounded-pill px-3 fw-semibold">
                 <i class="bi bi-plus-circle me-1"></i>Yeni Klinik
             </a>
             <a asp-controller="AdminVets" asp-action="Create" class="btn btn-outline-light rounded-pill px-3 fw-semibold">
@@ -32,37 +36,63 @@
                 <span class="badge rounded-pill text-bg-success bg-opacity-10 text-success">@Model.ActiveClinicCount Aktif</span>
             </div>
             <div class="fs-2 fw-bold">@Model.ClinicCount</div>
-            <div class="small text-muted fw-semibold">Toplam Klinik</div>
+            <div class="small text-muted fw-semibold">Klinik • @Model.VetCount Hekim</div>
         </div>
     </div>
     <div class="col-6 col-lg-3">
         <div class="vet-kpi-card h-100">
             <div class="d-flex justify-content-between align-items-start mb-2">
                 <div class="vet-icon-circle" style="background:#fef3c7; color:#d97706;"><i class="bi bi-clipboard2-heart"></i></div>
-                <a asp-controller="AdminServices" asp-action="Create" class="small text-decoration-none fw-semibold" style="color:var(--vet-primary);">+ Ekle</a>
+                <a asp-controller="AdminServices" asp-action="Index" class="small text-decoration-none fw-semibold" style="color:var(--vet-primary);">Yönet</a>
             </div>
             <div class="fs-2 fw-bold">@Model.ServiceCount</div>
-            <div class="small text-muted fw-semibold">Tanımlı Hizmet</div>
+            <div class="small text-muted fw-semibold">Tanımlı Hizmet • @Model.PetCount Hasta</div>
         </div>
     </div>
     <div class="col-6 col-lg-3">
         <div class="vet-kpi-card h-100">
             <div class="d-flex justify-content-between align-items-start mb-2">
-                <div class="vet-icon-circle" style="background:#e0f2fe; color:#0284c7;"><i class="bi bi-person-badge"></i></div>
-                <a asp-controller="AdminVets" asp-action="Create" class="small text-decoration-none fw-semibold" style="color:var(--vet-primary);">+ Ekle</a>
-            </div>
-            <div class="fs-2 fw-bold">@Model.VetCount</div>
-            <div class="small text-muted fw-semibold">Veteriner Hekim</div>
-        </div>
-    </div>
-    <div class="col-6 col-lg-3">
-        <div class="vet-kpi-card h-100">
-            <div class="d-flex justify-content-between align-items-start mb-2">
-                <div class="vet-icon-circle" style="background:#ede9fe; color:#7c3aed;"><i class="bi bi-calendar2-week"></i></div>
-                <span class="badge rounded-pill text-bg-warning bg-opacity-25 text-dark">@Model.PendingAppointmentCount Bekleyen</span>
+                <div class="vet-icon-circle" style="background:#ede9fe; color:#7c3aed;"><i class="bi bi-calendar2-check"></i></div>
+                <span class="badge rounded-pill text-bg-warning text-dark">@Model.PendingAppointmentCount Bekleyen</span>
             </div>
             <div class="fs-2 fw-bold">@Model.AppointmentCount</div>
-            <div class="small text-muted fw-semibold">Randevu • @Model.PetCount Evcil Hayvan</div>
+            <div class="small text-muted fw-semibold">Toplam Randevu</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="vet-kpi-card h-100">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div class="vet-icon-circle" style="background:#dcfce7; color:#15803d;"><i class="bi bi-wallet2"></i></div>
+                <span class="badge rounded-pill text-bg-light border text-secondary">Tamamlanan: @Model.CompletedRevenue.ToString("N0") ₺</span>
+            </div>
+            <div class="fs-2 fw-bold" style="color:var(--vet-primary);">@Model.ProjectedRevenue.ToString("N0") ₺</div>
+            <div class="small text-muted fw-semibold">Onaylı &amp; Tamamlanan Ciro</div>
+        </div>
+    </div>
+</div>
+
+<!-- Canli Chart.js Analitik Grafikleri -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="vet-table-card h-100">
+            <div class="p-3 px-4 border-bottom d-flex justify-content-between align-items-center">
+                <h5 class="fw-bold mb-0"><i class="bi bi-bar-chart-fill me-2" style="color:var(--vet-primary);"></i>Klinik Bazlı Randevu Dağılımı</h5>
+                <span class="badge rounded-pill text-bg-light border text-secondary">Canlı Veri</span>
+            </div>
+            <div class="p-4" style="height: 290px;">
+                <canvas id="clinicBarChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="vet-table-card h-100">
+            <div class="p-3 px-4 border-bottom d-flex justify-content-between align-items-center">
+                <h5 class="fw-bold mb-0"><i class="bi bi-pie-chart-fill me-2" style="color:var(--vet-warm);"></i>Randevu Durum Özeti</h5>
+                <span class="small text-muted">@Model.AppointmentCount Kayıt</span>
+            </div>
+            <div class="p-4" style="height: 290px;">
+                <canvas id="statusDoughnutChart"></canvas>
+            </div>
         </div>
     </div>
 </div>
@@ -71,23 +101,25 @@
     <div class="col-lg-5">
         <div class="vet-table-card h-100">
             <div class="p-3 px-4 border-bottom d-flex justify-content-between align-items-center">
-                <h5 class="fw-bold mb-0"><i class="bi bi-hospital me-2" style="color:var(--vet-primary);"></i>Klinik Özeti</h5>
-                <a asp-controller="AdminClinics" asp-action="Index" class="btn btn-sm btn-vet-outline">Tümünü Yönet</a>
+                <h5 class="fw-bold mb-0"><i class="bi bi-trophy-fill me-2 text-warning"></i>En Çok Talep Gören Hizmetler</h5>
+                <a asp-controller="AdminServices" asp-action="Index" class="btn btn-sm btn-vet-outline">Hizmetler</a>
             </div>
             <div class="p-3">
-                @foreach (var c in Model.Clinics)
+                @if (!Model.TopServices.Any())
+                {
+                    <div class="text-center text-muted py-4 small">Henüz aktif randevu verisi bulunmuyor.</div>
+                }
+                @foreach (var ts in Model.TopServices)
                 {
                     <div class="d-flex justify-content-between align-items-center p-3 mb-2 rounded-4 bg-light">
                         <div>
-                            <div class="fw-bold">@c.Name</div>
-                            <div class="small text-muted">
-                                <i class="bi bi-clock me-1"></i>@c.OpeningTime.ToString(@"hh\:mm") - @c.ClosingTime.ToString(@"hh\:mm")
-                                • @c.Services.Count Hizmet • @c.Veterinarians.Count Hekim
-                            </div>
+                            <div class="fw-bold small">@ts.ServiceName</div>
+                            <div class="small text-muted">@ts.ClinicName</div>
                         </div>
-                        <span class="badge rounded-pill @(c.IsActive ? "text-bg-success" : "text-bg-secondary")">
-                            @(c.IsActive ? "Aktif" : "Pasif")
-                        </span>
+                        <div class="text-end">
+                            <span class="badge rounded-pill text-bg-success bg-opacity-10 text-success">@ts.Count randevu</span>
+                            <div class="small fw-bold mt-1" style="color:var(--vet-primary);">@ts.Revenue.ToString("N0") ₺</div>
+                        </div>
                     </div>
                 }
             </div>
@@ -97,8 +129,8 @@
     <div class="col-lg-7">
         <div class="vet-table-card h-100">
             <div class="p-3 px-4 border-bottom d-flex justify-content-between align-items-center">
-                <h5 class="fw-bold mb-0"><i class="bi bi-clock-history me-2" style="color:var(--vet-warm);"></i>Son Randevular</h5>
-                <span class="small text-muted">Son @Model.RecentAppointments.Count kayıt</span>
+                <h5 class="fw-bold mb-0"><i class="bi bi-clock-history me-2" style="color:var(--vet-primary);"></i>Son Randevular</h5>
+                <a asp-controller="AdminAppointments" asp-action="Index" class="btn btn-sm btn-vet-outline">Tümünü Yönet</a>
             </div>
             <div class="table-responsive">
                 <table class="table vet-table mb-0">
@@ -117,14 +149,6 @@
                         }
                         @foreach (var a in Model.RecentAppointments)
                         {
-                            var badgeClass = a.Status switch
-                            {
-                                AppointmentStatus.Onaylandi => "text-bg-success",
-                                AppointmentStatus.Bekliyor => "text-bg-warning",
-                                AppointmentStatus.Tamamlandi => "text-bg-primary",
-                                AppointmentStatus.Reddedildi => "text-bg-danger",
-                                _ => "text-bg-secondary"
-                            };
                             <tr>
                                 <td class="small fw-semibold">@a.StartDateTime.ToString("dd.MM.yyyy HH:mm")</td>
                                 <td>
@@ -135,7 +159,11 @@
                                     <div>@a.Clinic?.Name</div>
                                     <div class="text-muted">@a.Veterinarian?.User?.FullName</div>
                                 </td>
-                                <td><span class="badge rounded-pill @badgeClass">@a.Status</span></td>
+                                <td>
+                                    <span class="badge rounded-pill @AppointmentUiHelper.GetStatusBadgeClass(a.Status)">
+                                        @AppointmentUiHelper.GetStatusText(a.Status)
+                                    </span>
+                                </td>
                             </tr>
                         }
                     </tbody>
@@ -144,3 +172,68 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script>
+        const clinicLabels = @Html.Raw(JsonSerializer.Serialize(Model.ClinicChartLabels));
+        const clinicCounts = @Html.Raw(JsonSerializer.Serialize(Model.ClinicChartCounts));
+        const statusLabels = @Html.Raw(JsonSerializer.Serialize(Model.StatusChartLabels));
+        const statusCounts = @Html.Raw(JsonSerializer.Serialize(Model.StatusChartCounts));
+
+        new Chart(document.getElementById('clinicBarChart'), {
+            type: 'bar',
+            data: {
+                labels: clinicLabels,
+                datasets: [{
+                    label: 'Randevu Sayısı',
+                    data: clinicCounts,
+                    backgroundColor: ['#0f766e', '#14b8a6', '#f59e0b', '#0284c7'],
+                    borderRadius: 10,
+                    maxBarThickness: 54
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { stepSize: 1, precision: 0 },
+                        grid: { color: '#f1f5f9' }
+                    },
+                    x: {
+                        grid: { display: false }
+                    }
+                }
+            }
+        });
+
+        new Chart(document.getElementById('statusDoughnutChart'), {
+            type: 'doughnut',
+            data: {
+                labels: statusLabels,
+                datasets: [{
+                    data: statusCounts,
+                    backgroundColor: ['#f59e0b', '#10b981', '#0284c7', '#ef4444'],
+                    borderWidth: 2,
+                    borderColor: '#ffffff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '64%',
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { usePointStyle: true, padding: 16 }
+                    }
+                }
+            }
+        });
+    </script>
+}
