@@ -1,7 +1,9 @@
+using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
+using VetKlinik.Models;
 using VetKlinik.Models.Enums;
 using VetKlinik.Models.ViewModels;
 
@@ -20,19 +22,7 @@ namespace VetKlinik.Controllers
         public async Task<IActionResult> Index(int? clinicId = null, string status = "all", string? search = null)
         {
             var clinics = await _context.Clinics.OrderBy(c => c.Name).ToListAsync();
-
-            var all = await _context.Appointments
-                .Include(a => a.Clinic)
-                .Include(a => a.Pet)
-                .Include(a => a.Service)
-                .Include(a => a.Veterinarian).ThenInclude(v => v!.User)
-                .OrderByDescending(a => a.StartDateTime)
-                .ToListAsync();
-
-            var ownerIds = all.Where(a => a.Pet != null).Select(a => a.Pet!.OwnerId).Distinct().ToList();
-            var ownersById = await _context.Users
-                .Where(u => ownerIds.Contains(u.Id))
-                .ToDictionaryAsync(u => u.Id);
+            var (all, ownersById, filtered) = await LoadAndFilterAsync(clinicId, status, search);
 
             ViewBag.Clinics = clinics;
             ViewBag.SelectedClinicId = clinicId;
@@ -48,35 +38,43 @@ namespace VetKlinik.Controllers
                 .Where(a => a.Status == AppointmentStatus.Onaylandi || a.Status == AppointmentStatus.Tamamlandi)
                 .Sum(a => a.Price);
 
-            IEnumerable<VetKlinik.Models.Appointment> filtered = all;
+            return View(filtered);
+        }
 
-            if (clinicId.HasValue)
-                filtered = filtered.Where(a => a.ClinicId == clinicId.Value);
+        [HttpGet]
+        public async Task<IActionResult> ExportCsv(int? clinicId = null, string status = "all", string? search = null)
+        {
+            var (_, ownersById, filtered) = await LoadAndFilterAsync(clinicId, status, search);
 
-            filtered = status switch
+            var sb = new StringBuilder();
+            sb.AppendLine("ID;Tarih;Saat;Klinik;Hizmet;Sure_dk;Ucret_TL;Evcil_Hayvan;Tur;Sahibi;Hekim;Durum;Muayene_Notu");
+
+            foreach (var a in filtered)
             {
-                "pending" => filtered.Where(a => a.Status == AppointmentStatus.Bekliyor),
-                "approved" => filtered.Where(a => a.Status == AppointmentStatus.Onaylandi),
-                "completed" => filtered.Where(a => a.Status == AppointmentStatus.Tamamlandi),
-                "rejected" => filtered.Where(a => a.Status == AppointmentStatus.Reddedildi || AppointmentUiHelper.IsCancelled(a.Status)),
-                _ => filtered
-            };
-
-            if (!string.IsNullOrWhiteSpace(search))
-            {
-                var term = search.Trim().ToLower();
-                filtered = filtered.Where(a =>
-                {
-                    ownersById.TryGetValue(a.Pet?.OwnerId ?? string.Empty, out var owner);
-                    return (a.Pet?.Name?.ToLower().Contains(term) ?? false) ||
-                           (a.Service?.Name?.ToLower().Contains(term) ?? false) ||
-                           (a.Clinic?.Name?.ToLower().Contains(term) ?? false) ||
-                           (a.Veterinarian?.User?.FullName?.ToLower().Contains(term) ?? false) ||
-                           (owner?.FullName?.ToLower().Contains(term) ?? false);
-                });
+                ownersById.TryGetValue(a.Pet?.OwnerId ?? string.Empty, out var owner);
+                sb.AppendLine(string.Join(";",
+                    a.Id,
+                    a.StartDateTime.ToString("yyyy-MM-dd"),
+                    $"{a.StartDateTime:HH:mm}-{a.EndDateTime:HH:mm}",
+                    CsvEscape(a.Clinic?.Name),
+                    CsvEscape(a.Service?.Name),
+                    a.DurationMinutes,
+                    a.Price.ToString("0.00"),
+                    CsvEscape(a.Pet?.Name),
+                    CsvEscape(a.Pet?.Species),
+                    CsvEscape(owner?.FullName),
+                    CsvEscape(a.Veterinarian?.User?.FullName),
+                    CsvEscape(AppointmentUiHelper.GetStatusText(a.Status)),
+                    CsvEscape(a.ExaminationNote)
+                ));
             }
 
-            return View(filtered.ToList());
+            var preamble = Encoding.UTF8.GetPreamble();
+            var data = Encoding.UTF8.GetBytes(sb.ToString());
+            var bytes = preamble.Concat(data).ToArray();
+
+            var fileName = $"vetklinik_randevular_{DateTime.Now:yyyyMMdd_HHmm}.csv";
+            return File(bytes, "text/csv; charset=utf-8", fileName);
         }
 
         [HttpPost]
@@ -120,6 +118,64 @@ namespace VetKlinik.Controllers
 
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
+        }
+
+        private async Task<(List<Appointment> All, Dictionary<string, ApplicationUser> OwnersById, List<Appointment> Filtered)> LoadAndFilterAsync(
+            int? clinicId,
+            string status,
+            string? search)
+        {
+            var all = await _context.Appointments
+                .Include(a => a.Clinic)
+                .Include(a => a.Pet)
+                .Include(a => a.Service)
+                .Include(a => a.Veterinarian).ThenInclude(v => v!.User)
+                .OrderByDescending(a => a.StartDateTime)
+                .ToListAsync();
+
+            var ownerIds = all.Where(a => a.Pet != null).Select(a => a.Pet!.OwnerId).Distinct().ToList();
+            var ownersById = await _context.Users
+                .Where(u => ownerIds.Contains(u.Id))
+                .ToDictionaryAsync(u => u.Id);
+
+            IEnumerable<Appointment> filtered = all;
+
+            if (clinicId.HasValue)
+                filtered = filtered.Where(a => a.ClinicId == clinicId.Value);
+
+            filtered = status switch
+            {
+                "pending" => filtered.Where(a => a.Status == AppointmentStatus.Bekliyor),
+                "approved" => filtered.Where(a => a.Status == AppointmentStatus.Onaylandi),
+                "completed" => filtered.Where(a => a.Status == AppointmentStatus.Tamamlandi),
+                "rejected" => filtered.Where(a => a.Status == AppointmentStatus.Reddedildi || AppointmentUiHelper.IsCancelled(a.Status)),
+                _ => filtered
+            };
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var term = search.Trim().ToLower();
+                filtered = filtered.Where(a =>
+                {
+                    ownersById.TryGetValue(a.Pet?.OwnerId ?? string.Empty, out var owner);
+                    return (a.Pet?.Name?.ToLower().Contains(term) ?? false) ||
+                           (a.Service?.Name?.ToLower().Contains(term) ?? false) ||
+                           (a.Clinic?.Name?.ToLower().Contains(term) ?? false) ||
+                           (a.Veterinarian?.User?.FullName?.ToLower().Contains(term) ?? false) ||
+                           (owner?.FullName?.ToLower().Contains(term) ?? false);
+                });
+            }
+
+            return (all, ownersById, filtered.ToList());
+        }
+
+        private static string CsvEscape(string? value)
+        {
+            if (string.IsNullOrEmpty(value)) return string.Empty;
+            var cleaned = value.Replace("\r", " ").Replace("\n", " ").Trim();
+            if (cleaned.Length > 0 && (cleaned[0] == '=' || cleaned[0] == '+' || cleaned[0] == '-' || cleaned[0] == '@'))
+                cleaned = "'" + cleaned;
+            return $"\"{cleaned.Replace("\"", "\"\"")}\"";
         }
     }
 }

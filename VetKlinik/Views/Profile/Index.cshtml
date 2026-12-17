@@ -1,0 +1,151 @@
+@model VetKlinik.Models.ViewModels.ProfilePageViewModel
+@using VetKlinik.Data
+@{
+    ViewData["Title"] = "Profil & Güvenlik";
+    var parts = (Model.Profile.FullName ?? "VK").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    var initials = parts.Length >= 2
+        ? $"{parts[0][0]}{parts[^1][0]}".ToUpperInvariant()
+        : (parts.Length == 1 && parts[0].Length >= 2 ? parts[0][..2].ToUpperInvariant() : "VK");
+}
+
+<div class="vet-admin-banner p-4 p-lg-5 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-4">
+        <div class="d-flex align-items-center gap-4">
+            <div class="vet-avatar-initials">@initials</div>
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <span class="badge rounded-pill @Model.RoleBadgeClass">@Model.RoleLabel</span>
+                    @if (!string.IsNullOrWhiteSpace(Model.SecondaryInfo))
+                    {
+                        <span class="small opacity-75">@Model.SecondaryInfo</span>
+                    }
+                </div>
+                <h1 class="h2 fw-bold mb-1">@Model.Profile.FullName</h1>
+                <div class="small opacity-90 d-flex flex-wrap gap-3">
+                    <span><i class="bi bi-envelope me-1"></i>@Model.Email</span>
+                    @if (!string.IsNullOrWhiteSpace(Model.Profile.PhoneNumber))
+                    {
+                        <span><i class="bi bi-telephone me-1"></i>@Model.Profile.PhoneNumber</span>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            @if (User.IsInRole(Roles.Uye))
+            {
+                <a asp-controller="Pets" asp-action="Index" class="btn btn-light rounded-pill px-3 fw-bold" style="color:var(--vet-primary-dark);">
+                    <i class="bi bi-heart-fill me-1"></i>Hayvanlarım
+                </a>
+                <a asp-controller="Appointments" asp-action="Create" class="btn btn-outline-light rounded-pill px-3 fw-semibold">
+                    <i class="bi bi-calendar2-plus me-1"></i>Randevu Al
+                </a>
+            }
+            else if (User.IsInRole(Roles.Veteriner))
+            {
+                <a asp-controller="VetPanel" asp-action="Index" class="btn btn-light rounded-pill px-3 fw-bold" style="color:var(--vet-primary-dark);">
+                    <i class="bi bi-clipboard2-pulse me-1"></i>Veteriner Paneli
+                </a>
+            }
+            else
+            {
+                <a asp-controller="Admin" asp-action="Index" class="btn btn-light rounded-pill px-3 fw-bold" style="color:var(--vet-primary-dark);">
+                    <i class="bi bi-speedometer2 me-1"></i>Admin Paneli
+                </a>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    @foreach (var stat in Model.Stats)
+    {
+        <div class="col-md-4">
+            <div class="vet-kpi-card h-100 d-flex align-items-center gap-3">
+                <div class="vet-icon-circle flex-shrink-0" style="background:@stat.BgColor; color:@stat.TextColor;">
+                    <i class="bi @stat.Icon"></i>
+                </div>
+                <div>
+                    <div class="fs-2 fw-bold lh-1 mb-1">@stat.Value</div>
+                    <div class="small text-muted fw-semibold">@stat.Label</div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="vet-form-card h-100">
+            <div class="vet-card-ribbon"></div>
+            <div class="p-4 p-md-5">
+                <h5 class="fw-bold mb-1"><i class="bi bi-person-gear me-2" style="color:var(--vet-primary);"></i>Profil Bilgileri</h5>
+                <p class="text-muted small mb-4">Ad soyad ve iletişim bilgilerinizi güncelleyebilirsiniz.</p>
+
+                <form asp-action="UpdateProfile" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3 small"></div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">E-posta Adresi (Değiştirilemez)</label>
+                        <input type="text" class="form-control bg-light" value="@Model.Email" disabled />
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Profile.FullName" class="form-label small fw-semibold"></label>
+                        <input asp-for="Profile.FullName" class="form-control" />
+                        <span asp-validation-for="Profile.FullName" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Profile.PhoneNumber" class="form-label small fw-semibold"></label>
+                        <input asp-for="Profile.PhoneNumber" class="form-control" placeholder="05XX XXX XX XX" />
+                        <span asp-validation-for="Profile.PhoneNumber" class="text-danger small"></span>
+                    </div>
+
+                    <button type="submit" class="btn btn-vet px-4">
+                        <i class="bi bi-check-lg me-1"></i>Bilgileri Güncelle
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="vet-form-card h-100">
+            <div class="vet-card-ribbon"></div>
+            <div class="p-4 p-md-5">
+                <h5 class="fw-bold mb-1"><i class="bi bi-shield-lock me-2" style="color:var(--vet-warm);"></i>Şifre Değiştir</h5>
+                <p class="text-muted small mb-4">Hesap güvenliğiniz için mevcut şifrenizi doğrulayarak yeni şifre belirleyin.</p>
+
+                <form asp-action="ChangePassword" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3 small"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Password.CurrentPassword" class="form-label small fw-semibold"></label>
+                        <input asp-for="Password.CurrentPassword" class="form-control" placeholder="Mevcut şifreniz" />
+                        <span asp-validation-for="Password.CurrentPassword" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Password.NewPassword" class="form-label small fw-semibold"></label>
+                        <input asp-for="Password.NewPassword" class="form-control" placeholder="Yeni şifre (en az 3 karakter)" />
+                        <span asp-validation-for="Password.NewPassword" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Password.ConfirmNewPassword" class="form-label small fw-semibold"></label>
+                        <input asp-for="Password.ConfirmNewPassword" class="form-control" placeholder="Yeni şifre tekrar" />
+                        <span asp-validation-for="Password.ConfirmNewPassword" class="text-danger small"></span>
+                    </div>
+
+                    <button type="submit" class="btn btn-vet px-4">
+                        <i class="bi bi-key-fill me-1"></i>Şifreyi Güncelle
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

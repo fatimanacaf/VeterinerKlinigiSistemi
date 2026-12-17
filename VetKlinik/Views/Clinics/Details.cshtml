@@ -1,0 +1,150 @@
+@model VetKlinik.Models.Clinic
+@using VetKlinik.Data
+@{
+    ViewData["Title"] = Model.Name;
+
+    string DayShort(DayOfWeek d) => d switch
+    {
+        DayOfWeek.Monday => "Pzt",
+        DayOfWeek.Tuesday => "Sal",
+        DayOfWeek.Wednesday => "Çar",
+        DayOfWeek.Thursday => "Per",
+        DayOfWeek.Friday => "Cum",
+        DayOfWeek.Saturday => "Cmt",
+        DayOfWeek.Sunday => "Paz",
+        _ => d.ToString()
+    };
+}
+
+<div class="vet-hero p-4 p-lg-5 mb-4">
+    <div class="row align-items-center g-4 position-relative" style="z-index: 1;">
+        <div class="col-lg-8">
+            <a href="/#klinikler" class="btn btn-sm btn-outline-light rounded-pill px-3 mb-3">
+                <i class="bi bi-arrow-left me-1"></i>Tüm Kliniklere Dön
+            </a>
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                <h1 class="h2 fw-bold mb-0">@Model.Name</h1>
+                <span class="vet-pill"><i class="bi bi-circle-fill text-warning" style="font-size:0.5rem;"></i>Aktif Merkez</span>
+            </div>
+            <p class="opacity-90 mb-3">@Model.Description</p>
+            <div class="d-flex flex-wrap gap-3 small opacity-90">
+                <span><i class="bi bi-geo-alt-fill me-1 text-warning"></i>@Model.Address</span>
+                <span><i class="bi bi-telephone-fill me-1 text-warning"></i>@Model.Phone</span>
+                <span><i class="bi bi-envelope-fill me-1 text-warning"></i>@Model.Email</span>
+                <span><i class="bi bi-clock-fill me-1 text-warning"></i><strong>@Model.OpeningTime.ToString(@"hh\:mm") – @Model.ClosingTime.ToString(@"hh\:mm")</strong></span>
+            </div>
+        </div>
+        <div class="col-lg-4 text-lg-end">
+            <div class="d-flex flex-column gap-2 align-items-lg-end">
+                @if (User.IsInRole(Roles.Uye))
+                {
+                    <a asp-controller="Appointments" asp-action="Create" asp-route-clinicId="@Model.Id" class="btn btn-light btn-lg rounded-pill px-4 fw-bold" style="color:var(--vet-primary-dark);">
+                        <i class="bi bi-calendar2-plus-fill me-2"></i>Bu Klinikte Randevu Al
+                    </a>
+                }
+                else if (User.Identity?.IsAuthenticated != true)
+                {
+                    <a asp-controller="Account" asp-action="Login" class="btn btn-light btn-lg rounded-pill px-4 fw-bold" style="color:var(--vet-primary-dark);">
+                        <i class="bi bi-box-arrow-in-right me-2"></i>Randevu İçin Giriş Yap
+                    </a>
+                }
+                <a asp-controller="AiAssistant" asp-action="Index" class="btn btn-outline-light rounded-pill px-4 fw-semibold">
+                    <i class="bi bi-stars me-1 text-warning"></i>AI Asistana Danış
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="vet-table-card h-100">
+            <div class="p-3 px-4 border-bottom d-flex justify-content-between align-items-center">
+                <h5 class="fw-bold mb-0"><i class="bi bi-clipboard2-heart me-2" style="color:var(--vet-primary);"></i>Hizmet Tarifesi</h5>
+                <span class="badge rounded-pill text-bg-light border text-secondary">@Model.Services.Count Hizmet</span>
+            </div>
+            <div class="p-3 d-flex flex-column gap-2">
+                @if (!Model.Services.Any())
+                {
+                    <div class="text-center text-muted small py-4">Bu klinik için henüz aktif hizmet tanımlanmamış.</div>
+                }
+                @foreach (var s in Model.Services.OrderBy(x => x.Name))
+                {
+                    <div class="vet-clinic-detail-card p-3 d-flex justify-content-between align-items-center gap-3">
+                        <div>
+                            <div class="fw-bold text-dark">@s.Name</div>
+                            @if (!string.IsNullOrWhiteSpace(s.Description))
+                            {
+                                <div class="small text-muted">@s.Description</div>
+                            }
+                            <div class="small mt-1">
+                                <span class="badge rounded-pill text-bg-light border text-secondary"><i class="bi bi-clock me-1"></i>@s.DurationMinutes dk</span>
+                            </div>
+                        </div>
+                        <div class="fw-bold fs-5 text-nowrap" style="color:var(--vet-primary);">@s.Price.ToString("N0") ₺</div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="vet-table-card h-100">
+            <div class="p-3 px-4 border-bottom d-flex justify-content-between align-items-center">
+                <h5 class="fw-bold mb-0"><i class="bi bi-person-badge me-2" style="color:var(--vet-warm);"></i>Uzman Veteriner Hekimler</h5>
+                <span class="badge rounded-pill text-bg-light border text-secondary">@Model.Veterinarians.Count Hekim</span>
+            </div>
+            <div class="p-3 d-flex flex-column gap-3">
+                @if (!Model.Veterinarians.Any())
+                {
+                    <div class="text-center text-muted small py-4">Bu klinik için aktif hekim bulunmuyor.</div>
+                }
+                @foreach (var v in Model.Veterinarians.OrderBy(x => x.User?.FullName))
+                {
+                    var slots = v.Availabilities
+                        .OrderBy(a => a.DayOfWeek == DayOfWeek.Sunday ? 7 : (int)a.DayOfWeek)
+                        .ThenBy(a => a.StartTime)
+                        .ToList();
+
+                    <div class="vet-clinic-detail-card">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                            <div>
+                                <div class="fw-bold fs-6 text-dark">@(v.User?.FullName ?? "Veteriner Hekim")</div>
+                                <div class="small fw-semibold" style="color:var(--vet-primary);">@v.Specialty</div>
+                            </div>
+                            <span class="badge rounded-pill text-bg-success bg-opacity-10 text-success border border-success border-opacity-25">Aktif</span>
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(v.Bio))
+                        {
+                            <p class="small text-muted mb-2">@v.Bio</p>
+                        }
+
+                        @if (v.VeterinarianServices.Any())
+                        {
+                            <div class="d-flex flex-wrap gap-1 mb-2">
+                                @foreach (var vs in v.VeterinarianServices.Where(x => x.Service != null && x.Service.IsActive))
+                                {
+                                    <span class="vet-service-chip">@vs.Service!.Name</span>
+                                }
+                            </div>
+                        }
+
+                        @if (slots.Any())
+                        {
+                            <div class="small text-muted fw-semibold mt-2 mb-1"><i class="bi bi-calendar-week me-1"></i>Çalışma Saatleri:</div>
+                            <div class="d-flex flex-wrap gap-1">
+                                @foreach (var slot in slots)
+                                {
+                                    <span class="vet-doc-chip" style="font-size:0.72rem; padding:0.2rem 0.5rem;">
+                                        <strong>@DayShort(slot.DayOfWeek)</strong> @slot.StartTime.ToString(@"hh\:mm")-@slot.EndTime.ToString(@"hh\:mm")
+                                    </span>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

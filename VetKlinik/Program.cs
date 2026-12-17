@@ -80,9 +80,34 @@ await DbSeeder.SeedAsync(app.Services);
 
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Home/Error");
+    app.UseExceptionHandler("/Error/500");
     app.UseHsts();
 }
+
+app.UseStatusCodePages(async context =>
+{
+    var path = context.HttpContext.Request.Path;
+    if (path.StartsWithSegments("/api") || path.StartsWithSegments("/mcp"))
+    {
+        if (!context.HttpContext.Response.HasStarted)
+        {
+            context.HttpContext.Response.ContentType = "application/json; charset=utf-8";
+            await context.HttpContext.Response.WriteAsync(JsonSerializer.Serialize(new
+            {
+                status = context.HttpContext.Response.StatusCode,
+                error = context.HttpContext.Response.StatusCode == 404
+                    ? "İstenen API/MCP uç noktası bulunamadı."
+                    : "İstek işlenirken bir hata oluştu."
+            }));
+        }
+        return;
+    }
+
+    if (context.HttpContext.Response.StatusCode == 404 && !context.HttpContext.Response.HasStarted)
+    {
+        context.HttpContext.Response.Redirect("/Error/404");
+    }
+});
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();

@@ -1,0 +1,36 @@
+@{
+    int code = ViewBag.StatusCode ?? 404;
+    bool is404 = code == 404;
+    bool is403 = code == 403;
+    ViewData["Title"] = is404 ? "Sayfa Bulunamadı" : is403 ? "Erişim Reddedildi" : "Beklenmeyen Hata";
+}
+
+<div class="row justify-content-center my-5">
+    <div class="col-md-7 col-lg-6 text-center">
+        <div class="vet-auth-card p-5">
+            <div class="vet-card-ribbon mb-4" style="margin:-3rem -3rem 2rem -3rem;"></div>
+            <div class="vet-icon-circle mx-auto mb-3" style="width:78px; height:78px; font-size:2.2rem; background:@(is404 ? "#f0fdfa" : "#fee2e2"); color:@(is404 ? "#0f766e" : "#dc2626");">
+                <i class="bi @(is404 ? "bi-compass" : is403 ? "bi-shield-exclamation" : "bi-exclamation-triangle")"></i>
+            </div>
+            <div class="display-4 fw-bold mb-1" style="color:@(is404 ? "var(--vet-primary)" : "#dc2626");">@code</div>
+            <h3 class="fw-bold mb-2">
+                @(is404 ? "Aradığınız Sayfa Bulunamadı" : is403 ? "Bu Sayfaya Erişim Yetkiniz Yok" : "Beklenmeyen Bir Hata Oluştu")
+            </h3>
+            <p class="text-muted mb-4">
+                @(is404
+                    ? "Bağlantı taşınmış, silinmiş veya adres hatalı yazılmış olabilir."
+                    : is403
+                        ? "Bu işlemi görüntülemek için gerekli kullanıcı rolüne sahip değilsiniz."
+                        : "İşleminiz sırasında teknik bir sorun oluştu. Lütfen biraz sonra tekrar deneyin.")
+            </p>
+            <div class="d-flex flex-wrap justify-content-center gap-2">
+                <a asp-controller="Home" asp-action="Index" class="btn btn-vet px-4">
+                    <i class="bi bi-house-door me-2"></i>Ana Sayfaya Dön
+                </a>
+                <button type="button" class="btn btn-vet-outline" onclick="history.back()">
+                    <i class="bi bi-arrow-left me-1"></i>Geri Git
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
