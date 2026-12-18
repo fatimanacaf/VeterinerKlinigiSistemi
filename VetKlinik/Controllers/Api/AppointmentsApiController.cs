@@ -6,15 +6,16 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
 using VetKlinik.Models;
-using VetKlinik.Models.Enums;
+using VetKlinik.Models.DTOs;
 using VetKlinik.Models.ViewModels;
+using VetKlinik.Services;
 
 namespace VetKlinik.Controllers.Api
 {
     public class CreateAppointmentApiRequest
     {
         [Required] public int PetId { get; set; }
-        [Required] public int ClinicId { get; set; }
+        public int? ClinicId { get; set; }
         [Required] public int ServiceId { get; set; }
         [Required] public int VeterinarianId { get; set; }
         [Required] public DateTime StartDateTime { get; set; }
@@ -27,11 +28,16 @@ namespace VetKlinik.Controllers.Api
     {
         private readonly ApplicationDbContext _context;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly AppointmentService _appointmentService;
 
-        public AppointmentsApiController(ApplicationDbContext context, UserManager<ApplicationUser> userManager)
+        public AppointmentsApiController(
+            ApplicationDbContext context,
+            UserManager<ApplicationUser> userManager,
+            AppointmentService appointmentService)
         {
             _context = context;
             _userManager = userManager;
+            _appointmentService = appointmentService;
         }
 
         [HttpGet]
@@ -93,26 +99,28 @@ namespace VetKlinik.Controllers.Api
                     AppointmentUiHelper.GetStatusText(a.Status).ToLower().Contains(st)).ToList();
             }
 
-            var result = list.Select(a => new
+            var result = list.Select(a => new AppointmentSummaryDto
             {
-                a.Id,
+                Id = a.Id,
                 StartDateTime = a.StartDateTime.ToString("yyyy-MM-dd HH:mm"),
                 EndDateTime = a.EndDateTime.ToString("yyyy-MM-dd HH:mm"),
-                a.DurationMinutes,
-                a.Price,
+                DurationMinutes = a.DurationMinutes,
+                Price = a.Price,
                 Status = a.Status.ToString(),
                 StatusLabel = AppointmentUiHelper.GetStatusText(a.Status),
                 Clinic = a.Clinic?.Name,
-                Pet = a.Pet == null ? null : new { a.Pet.Id, a.Pet.Name, a.Pet.Species },
+                PetId = a.Pet?.Id,
+                PetName = a.Pet?.Name,
+                PetSpecies = a.Pet?.Species,
                 Service = a.Service?.Name,
                 Veterinarian = a.Veterinarian?.User?.FullName,
-                a.ExaminationNote
-            });
+                ExaminationNote = a.ExaminationNote
+            }).ToList();
 
             return Ok(new
             {
                 scope,
-                count = list.Count,
+                count = result.Count,
                 data = result
             });
         }
@@ -124,94 +132,22 @@ namespace VetKlinik.Controllers.Api
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
 
-            var userId = _userManager.GetUserId(User);
-            var pet = await _context.Pets.FirstOrDefaultAsync(p => p.Id == request.PetId && p.OwnerId == userId);
-            if (pet == null)
-                return BadRequest(new { error = "Size ait geçerli bir evcil hayvan bulunamadı." });
+            var userId = _userManager.GetUserId(User) ?? string.Empty;
+            var outcome = await _appointmentService.CreateAppointmentAsync(
+                userId,
+                request.PetId,
+                request.ServiceId,
+                request.VeterinarianId,
+                request.StartDateTime,
+                request.ClinicId);
 
-            var clinic = await _context.Clinics.FirstOrDefaultAsync(c => c.Id == request.ClinicId && c.IsActive);
-            if (clinic == null)
-                return BadRequest(new { error = "Seçilen klinik aktif değil." });
+            if (!outcome.Success)
+                return StatusCode(outcome.StatusCode, new { error = outcome.Message });
 
-            var service = await _context.Services
-                .FirstOrDefaultAsync(s => s.Id == request.ServiceId && s.ClinicId == request.ClinicId && s.IsActive);
-            if (service == null)
-                return BadRequest(new { error = "Seçilen hizmet bu klinikte bulunamadı." });
-
-            var vet = await _context.Veterinarians
-                .Include(v => v.User)
-                .Include(v => v.Availabilities)
-                .Include(v => v.VeterinarianServices)
-                .FirstOrDefaultAsync(v => v.Id == request.VeterinarianId && v.ClinicId == request.ClinicId && v.IsActive);
-
-            if (vet == null || !vet.VeterinarianServices.Any(vs => vs.ServiceId == request.ServiceId))
-                return BadRequest(new { error = "Seçilen hekim bu hizmeti vermemektedir." });
-
-            var start = request.StartDateTime;
-            var end = start.AddMinutes(service.DurationMinutes);
-
-            if (start <= DateTime.Now)
-                return BadRequest(new { error = "Geçmiş tarih/saat için randevu alınamaz." });
-
-            if (start.TimeOfDay < clinic.OpeningTime || end.TimeOfDay > clinic.ClosingTime || end.Date != start.Date)
-                return BadRequest(new { error = "Seçilen saat klinik çalışma saatleri dışında." });
-
-            bool vetWorks = vet.Availabilities.Any(a =>
-                a.DayOfWeek == start.DayOfWeek &&
-                start.TimeOfDay >= a.StartTime &&
-                end.TimeOfDay <= a.EndTime);
-
-            if (!vetWorks)
-                return Conflict(new { error = "Hekim seçilen gün ve saatte müsait değil." });
-
-            var dayStart = start.Date;
-            var dayEnd = dayStart.AddDays(1);
-
-            var sameDay = await _context.Appointments
-                .Where(a => a.StartDateTime >= dayStart && a.StartDateTime < dayEnd &&
-                            (a.VeterinarianId == vet.Id || a.PetId == pet.Id))
-                .ToListAsync();
-
-            bool conflict = sameDay.Any(a =>
-                AppointmentUiHelper.IsActiveForConflict(a.Status) &&
-                start < a.EndDateTime &&
-                end > a.StartDateTime);
-
-            if (conflict)
-                return Conflict(new { error = "Seçilen saatte hekim veya evcil hayvan için çakışan başka bir randevu bulunuyor." });
-
-            var appointment = new Appointment
+            return CreatedAtAction(nameof(GetAll), new { id = outcome.Appointment!.Id }, new
             {
-                ClinicId = clinic.Id,
-                PetId = pet.Id,
-                ServiceId = service.Id,
-                VeterinarianId = vet.Id,
-                StartDateTime = start,
-                EndDateTime = end,
-                DurationMinutes = service.DurationMinutes,
-                Price = service.Price,
-                Status = AppointmentStatus.Bekliyor,
-                CreatedAt = DateTime.Now
-            };
-
-            _context.Appointments.Add(appointment);
-            await _context.SaveChangesAsync();
-
-            return CreatedAtAction(nameof(GetAll), new { id = appointment.Id }, new
-            {
-                message = "Randevu talebi API üzerinden başarıyla oluşturuldu.",
-                appointment = new
-                {
-                    appointment.Id,
-                    Pet = pet.Name,
-                    Clinic = clinic.Name,
-                    Service = service.Name,
-                    Veterinarian = vet.User?.FullName,
-                    StartDateTime = appointment.StartDateTime.ToString("yyyy-MM-dd HH:mm"),
-                    EndDateTime = appointment.EndDateTime.ToString("yyyy-MM-dd HH:mm"),
-                    appointment.Price,
-                    Status = appointment.Status.ToString()
-                }
+                message = outcome.Message,
+                appointment = outcome.Appointment
             });
         }
     }

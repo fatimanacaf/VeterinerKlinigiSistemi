@@ -17,14 +17,62 @@ namespace VetKlinik.Services
     public class VetMcpToolService
     {
         private readonly ApplicationDbContext _context;
+        private readonly AppointmentService _appointmentService;
 
-        public VetMcpToolService(ApplicationDbContext context)
+        public VetMcpToolService(ApplicationDbContext context, AppointmentService appointmentService)
         {
             _context = context;
+            _appointmentService = appointmentService;
         }
 
         public object[] GetToolDefinitions() => new object[]
         {
+            new
+            {
+                name = "uygun_saatler",
+                description = "Verilen hizmet ID ve tarih için müsait olan veteriner hekimleri ve boş randevu saatlerini listeler.",
+                inputSchema = new
+                {
+                    type = "object",
+                    required = new[] { "hizmetId", "tarih" },
+                    properties = new
+                    {
+                        hizmetId = new { type = "integer", description = "Hizmet ID" },
+                        tarih = new { type = "string", description = "Tarih (yyyy-MM-dd)" }
+                    }
+                }
+            },
+            new
+            {
+                name = "asi_takvimi",
+                description = "Oturum açan kullanıcıya ait evcil hayvanın adına göre geçmiş, geciken ve yaklaşan aşılarını döndürür.",
+                inputSchema = new
+                {
+                    type = "object",
+                    required = new[] { "hayvanAdi" },
+                    properties = new
+                    {
+                        hayvanAdi = new { type = "string", description = "Evcil hayvan adı (ör: Pamuk)" }
+                    }
+                }
+            },
+            new
+            {
+                name = "randevu_olustur",
+                description = "Veri yazan araç: Ortak randevu servisini kullanarak 'Bekliyor' durumunda randevu oluşturur; çakışma veya kısıtlama varsa nedenini açıklar.",
+                inputSchema = new
+                {
+                    type = "object",
+                    required = new[] { "petId", "hizmetId", "veterinerId", "baslangicZamani" },
+                    properties = new
+                    {
+                        petId = new { type = "integer", description = "Evcil hayvan ID" },
+                        hizmetId = new { type = "integer", description = "Hizmet ID" },
+                        veterinerId = new { type = "integer", description = "Veteriner hekim ID" },
+                        baslangicZamani = new { type = "string", description = "ISO tarih/saat (ör: 2026-12-21T10:00:00)" }
+                    }
+                }
+            },
             new
             {
                 name = "list_clinics",
@@ -92,6 +140,14 @@ namespace VetKlinik.Services
         {
             return toolName switch
             {
+                "uygun_saatler" => await GetSuitableSlotsAsync(
+                    GetIntArg(arguments, "hizmetId") ?? 0,
+                    GetStringArg(arguments, "tarih")),
+                "asi_takvimi" => await GetVaccinationCalendarByNameAsync(
+                    GetStringArg(arguments, "hayvanAdi"),
+                    userId,
+                    isStaff),
+                "randevu_olustur" => await CreateAppointmentToolAsync(arguments, userId),
                 "list_clinics" => await ListClinicsAsync(GetStringArg(arguments, "search")),
                 "find_available_vets" => await FindAvailableVetsAsync(
                     GetStringArg(arguments, "date"),
@@ -111,6 +167,121 @@ namespace VetKlinik.Services
                     Summary = $"Bilinmeyen MCP aracı: {toolName}",
                     Data = new { error = $"'{toolName}' adlı araç kayıtlı değil." }
                 }
+            };
+        }
+
+        public async Task<McpToolExecutionResult> GetSuitableSlotsAsync(int serviceId, string? dateStr)
+        {
+            if (serviceId <= 0)
+                return new McpToolExecutionResult { ToolName = "uygun_saatler", IsError = true, Summary = "hizmetId gerekli", Data = new { error = "Geçerli bir hizmetId giriniz." } };
+
+            if (!DateTime.TryParseExact(dateStr, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+                return new McpToolExecutionResult { ToolName = "uygun_saatler", IsError = true, Summary = "Geçersiz tarih", Data = new { error = "Tarih yyyy-MM-dd formatında olmalıdır." } };
+
+            var (found, error, data) = await _appointmentService.FindAvailableSlotsByServiceAsync(serviceId, date);
+            if (!found || error != null)
+                return new McpToolExecutionResult { ToolName = "uygun_saatler", IsError = true, Summary = "Hizmet bulunamadı", Data = new { error } };
+
+            return new McpToolExecutionResult
+            {
+                ToolName = "uygun_saatler",
+                Summary = $"{date:dd.MM.yyyy} için {data.Count} hekim slot listesi döndürüldü",
+                Data = new { hizmetId = serviceId, tarih = date.ToString("yyyy-MM-dd"), hekimler = data }
+            };
+        }
+
+        public async Task<McpToolExecutionResult> GetVaccinationCalendarByNameAsync(string? petName, string? userId, bool isStaff)
+        {
+            if (string.IsNullOrWhiteSpace(userId))
+                return new McpToolExecutionResult { ToolName = "asi_takvimi", IsError = true, Summary = "Oturum gerekli", Data = new { error = "Aşı takvimi için oturum açmalısınız." } };
+
+            if (string.IsNullOrWhiteSpace(petName))
+                return new McpToolExecutionResult { ToolName = "asi_takvimi", IsError = true, Summary = "hayvanAdi gerekli", Data = new { error = "Geçerli bir hayvanAdi parametresi giriniz." } };
+
+            var term = petName.Trim().ToLower();
+            var query = _context.Pets.Include(p => p.Vaccinations).AsQueryable();
+
+            if (!isStaff)
+                query = query.Where(p => p.OwnerId == userId);
+
+            var pet = await query.FirstOrDefaultAsync(p => p.Name.ToLower() == term)
+                ?? await query.FirstOrDefaultAsync(p => p.Name.ToLower().Contains(term));
+
+            if (pet == null)
+                return new McpToolExecutionResult { ToolName = "asi_takvimi", IsError = true, Summary = "Evcil hayvan bulunamadı", Data = new { error = $"Size ait '{petName}' adlı bir evcil hayvan bulunamadı." } };
+
+            var today = DateTime.Today;
+            var vaccines = pet.Vaccinations
+                .OrderBy(v => v.NextDueDate ?? DateTime.MaxValue)
+                .Select(v =>
+                {
+                    int? days = v.NextDueDate.HasValue ? (v.NextDueDate.Value.Date - today).Days : null;
+                    string durum = days == null ? "Tekrar Yok" : days < 0 ? "Gecikmiş" : days <= 30 ? "Yaklaşıyor" : "Güncel";
+                    return new
+                    {
+                        v.VaccineName,
+                        YapildigiTarih = v.DateAdministered.ToString("yyyy-MM-dd"),
+                        SonrakiDozTarihi = v.NextDueDate?.ToString("yyyy-MM-dd"),
+                        KalanGun = days,
+                        Durum = durum
+                    };
+                }).ToList();
+
+            var next = vaccines.FirstOrDefault(x => x.SonrakiDozTarihi != null && x.KalanGun >= 0);
+
+            return new McpToolExecutionResult
+            {
+                ToolName = "asi_takvimi",
+                Summary = $"{pet.Name} için {vaccines.Count} aşı kaydı bulundu",
+                Data = new
+                {
+                    pet.Id,
+                    pet.Name,
+                    pet.Species,
+                    BirSonrakiAsi = next,
+                    TumAsilar = vaccines
+                }
+            };
+        }
+
+        public async Task<McpToolExecutionResult> CreateAppointmentToolAsync(JsonElement? args, string? userId)
+        {
+            int petId = GetIntArg(args, "petId") ?? 0;
+            int serviceId = GetIntArg(args, "hizmetId") ?? 0;
+            int vetId = GetIntArg(args, "veterinerId") ?? 0;
+            var dtStr = GetStringArg(args, "baslangicZamani");
+
+            if (petId <= 0 || serviceId <= 0 || vetId <= 0 || string.IsNullOrWhiteSpace(dtStr))
+            {
+                return new McpToolExecutionResult
+                {
+                    ToolName = "randevu_olustur",
+                    IsError = true,
+                    Summary = "Eksik parametre",
+                    Data = new { error = "petId, hizmetId, veterinerId ve baslangicZamani alanlarının tamamı zorunludur." }
+                };
+            }
+
+            if (!DateTime.TryParse(dtStr, CultureInfo.InvariantCulture, DateTimeStyles.None, out var startDateTime))
+            {
+                return new McpToolExecutionResult
+                {
+                    ToolName = "randevu_olustur",
+                    IsError = true,
+                    Summary = "Geçersiz tarih/saat",
+                    Data = new { error = "baslangicZamani ISO formatında olmalıdır. Örn: 2026-12-21T10:00:00" }
+                };
+            }
+
+            var result = await _appointmentService.CreateAppointmentAsync(userId ?? string.Empty, petId, serviceId, vetId, startDateTime);
+            return new McpToolExecutionResult
+            {
+                ToolName = "randevu_olustur",
+                IsError = !result.Success,
+                Summary = result.Success ? $"Randevu #{result.Appointment!.Id} oluşturuldu (Bekliyor)" : result.Message,
+                Data = result.Success
+                    ? new { statusCode = result.StatusCode, message = result.Message, appointment = result.Appointment }
+                    : new { statusCode = result.StatusCode, error = result.Message }
             };
         }
 
@@ -167,7 +338,6 @@ namespace VetKlinik.Services
                 .Where(v => v.IsActive && v.Clinic != null && v.Clinic.IsActive)
                 .Include(v => v.User)
                 .Include(v => v.Clinic)
-                .Include(v => v.Availabilities)
                 .Include(v => v.VeterinarianServices).ThenInclude(vs => vs.Service)
                 .AsQueryable();
 
@@ -183,55 +353,23 @@ namespace VetKlinik.Services
             }
 
             var vets = await query.OrderBy(v => v.User!.FullName).ToListAsync();
-            var dayStart = targetDate.Date;
-            var dayEnd = dayStart.AddDays(1);
-
-            var dayAppointments = (await _context.Appointments
-                .Where(a => a.StartDateTime >= dayStart && a.StartDateTime < dayEnd)
-                .ToListAsync())
-                .Where(a => AppointmentUiHelper.IsActiveForConflict(a.Status))
-                .ToList();
-
             var results = new List<object>();
 
             foreach (var vet in vets)
             {
-                var windows = vet.Availabilities
-                    .Where(a => a.DayOfWeek == targetDate.DayOfWeek)
-                    .OrderBy(a => a.StartTime)
-                    .ToList();
-
-                if (!windows.Any()) continue;
-
-                var vetApps = dayAppointments.Where(a => a.VeterinarianId == vet.Id).ToList();
-                var freeSlots = new List<string>();
-
-                foreach (var w in windows)
-                {
-                    var start = w.StartTime < vet.Clinic!.OpeningTime ? vet.Clinic.OpeningTime : w.StartTime;
-                    var end = w.EndTime > vet.Clinic.ClosingTime ? vet.Clinic.ClosingTime : w.EndTime;
-
-                    for (var t = start; t.Add(TimeSpan.FromMinutes(30)) <= end; t = t.Add(TimeSpan.FromMinutes(30)))
-                    {
-                        var sDt = targetDate.Add(t);
-                        var eDt = sDt.AddMinutes(30);
-                        if (sDt <= DateTime.Now) continue;
-
-                        bool busy = vetApps.Any(a => sDt < a.EndDateTime && eDt > a.StartDateTime);
-                        if (!busy) freeSlots.Add(t.ToString(@"hh\:mm"));
-                    }
-                }
+                var (_, _, slotDto) = await _appointmentService.GetVetAvailableSlotsAsync(vet.Id, targetDate);
+                if (slotDto == null || slotDto.AvailableCount == 0) continue;
 
                 results.Add(new
                 {
                     veterinarianId = vet.Id,
-                    fullName = vet.User?.FullName ?? "Veteriner Hekim",
+                    fullName = slotDto.VeterinarianName,
                     specialty = vet.Specialty,
                     clinicId = vet.ClinicId,
-                    clinicName = vet.Clinic?.Name,
-                    date = targetDate.ToString("yyyy-MM-dd"),
-                    availableSlotCount = freeSlots.Count,
-                    sampleSlots = freeSlots.Take(6).ToList()
+                    clinicName = slotDto.ClinicName,
+                    date = slotDto.Date,
+                    availableSlotCount = slotDto.AvailableCount,
+                    sampleSlots = slotDto.Slots.Take(6).Select(s => s.Start).ToList()
                 });
             }
 
@@ -246,26 +384,10 @@ namespace VetKlinik.Services
         public async Task<McpToolExecutionResult> GetPetHealthSummaryAsync(int petId, string? userId, bool isStaff)
         {
             if (petId <= 0)
-            {
-                return new McpToolExecutionResult
-                {
-                    ToolName = "get_pet_health_summary",
-                    IsError = true,
-                    Summary = "Geçerli bir petId gerekli",
-                    Data = new { error = "Geçerli bir petId parametresi gönderilmelidir." }
-                };
-            }
+                return new McpToolExecutionResult { ToolName = "get_pet_health_summary", IsError = true, Summary = "Geçerli bir petId gerekli", Data = new { error = "Geçerli bir petId parametresi gönderilmelidir." } };
 
             if (string.IsNullOrEmpty(userId))
-            {
-                return new McpToolExecutionResult
-                {
-                    ToolName = "get_pet_health_summary",
-                    IsError = true,
-                    Summary = "Oturum gerekli",
-                    Data = new { error = "Evcil hayvan sağlık özeti için oturum açmanız gerekmektedir." }
-                };
-            }
+                return new McpToolExecutionResult { ToolName = "get_pet_health_summary", IsError = true, Summary = "Oturum gerekli", Data = new { error = "Evcil hayvan sağlık özeti için oturum açmanız gerekmektedir." } };
 
             var pet = await _context.Pets
                 .Include(p => p.Vaccinations)
@@ -274,26 +396,10 @@ namespace VetKlinik.Services
                 .FirstOrDefaultAsync(p => p.Id == petId);
 
             if (pet == null)
-            {
-                return new McpToolExecutionResult
-                {
-                    ToolName = "get_pet_health_summary",
-                    IsError = true,
-                    Summary = "Hasta bulunamadı",
-                    Data = new { error = "Evcil hayvan kaydı bulunamadı." }
-                };
-            }
+                return new McpToolExecutionResult { ToolName = "get_pet_health_summary", IsError = true, Summary = "Hasta bulunamadı", Data = new { error = "Evcil hayvan kaydı bulunamadı." } };
 
             if (!isStaff && pet.OwnerId != userId)
-            {
-                return new McpToolExecutionResult
-                {
-                    ToolName = "get_pet_health_summary",
-                    IsError = true,
-                    Summary = "Yetkisiz erişim",
-                    Data = new { error = "Bu evcil hayvanın verilerine erişim yetkiniz bulunmuyor." }
-                };
-            }
+                return new McpToolExecutionResult { ToolName = "get_pet_health_summary", IsError = true, Summary = "Yetkisiz erişim", Data = new { error = "Bu evcil hayvanın verilerine erişim yetkiniz bulunmuyor." } };
 
             var today = DateTime.Today;
             var overdue = pet.Vaccinations
@@ -348,68 +454,42 @@ namespace VetKlinik.Services
             string serviceKeyword = "Genel Muayene";
             var careTips = new List<string>();
 
-            bool isEmergency = ContainsAny(text, "nefes", "solunum", "kanama", "nöbet", "bayıl", "zehir", "çikolata", "düşme", "kırık", "şişlik", "bilinç");
-            bool isSkin = ContainsAny(text, "kaşıntı", "tüy", "deri", "yara", "kızarıklık", "egzama", "pire", "kene", "tıraş");
-            bool isDental = ContainsAny(text, "diş", "ağız", "tartar", "kokusu", "salya", "çiğne");
-            bool isVaccine = ContainsAny(text, "aşı", "kuduz", "karma", "parazit", "takvim");
-            bool isSurgery = ContainsAny(text, "kısırlaş", "ameliyat", "operasyon", "cerrahi", "topall", "ayak");
-            bool isDigestive = ContainsAny(text, "kusma", "ishal", "iştahsız", "halsiz", "ateş", "yemiyor", "su içmiyor");
-
-            if (isEmergency)
+            if (ContainsAny(text, "nefes", "solunum", "kanama", "nöbet", "bayıl", "zehir", "çikolata", "düşme", "kırık", "şişlik", "bilinç"))
             {
-                urgency = "Acil";
-                urgencyColor = "danger";
-                serviceKeyword = "Genel Muayene";
+                urgency = "Acil"; urgencyColor = "danger"; serviceKeyword = "Genel Muayene";
                 careTips.Add("Acil belirti şüphesi var; vakit kaybetmeden en yakın açık veteriner kliniğine başvurun.");
-                careTips.Add("Yol boyunca dostunuzu sakin, sıcak ve güvenli bir taşıma çantasında tutun.");
-                careTips.Add("Veteriner hekim önerisi olmadan kesinlikle insan ilacı veya ağrı kesici vermeyin.");
+                careTips.Add("Veteriner hekim önerisi olmadan insan ilacı veya ağrı kesici vermeyin.");
             }
-            else if (isDigestive)
+            else if (ContainsAny(text, "kusma", "ishal", "iştahsız", "halsiz", "ateş", "yemiyor", "su içmiyor"))
             {
-                urgency = "Orta (24 Saat İçinde Kontrol)";
-                urgencyColor = "warning";
-                serviceKeyword = "Genel Muayene";
-                careTips.Add("Taze ve temiz içme suyuna sürekli erişimini sağlayın, sıvı kaybını takip edin.");
-                careTips.Add("Kusma/ishal 24 saati geçerse veya halsizlik artarsa mutlaka fiziki muayene planlayın.");
-                careTips.Add("Son 24 saatte tükettiği mama veya yabancı cisim ihtimalini hekime not edin.");
+                urgency = "Orta (24 Saat İçinde Kontrol)"; urgencyColor = "warning"; serviceKeyword = "Genel Muayene";
+                careTips.Add("Taze içme suyuna erişimini sağlayın ve sıvı kaybını takip edin.");
+                careTips.Add("Belirti 24 saati geçerse fiziki muayene planlayın.");
             }
-            else if (isSkin)
+            else if (ContainsAny(text, "kaşıntı", "tüy", "deri", "yara", "kızarıklık", "egzama", "pire", "kene", "tıraş"))
             {
-                urgency = "Orta";
-                urgencyColor = "warning";
-                serviceKeyword = "Dermatoloji";
-                careTips.Add("Kaşıntılı bölgeyi yalamasını veya tırmalamasını önleyin; şampuan/krem denemeyin.");
-                careTips.Add("Dış parazit uygulamasının tarihini ve son dönemdeki mama değişimlerini kontrol edin.");
+                urgency = "Orta"; urgencyColor = "warning"; serviceKeyword = "Dermatoloji";
+                careTips.Add("Kaşıntılı bölgeyi yalamasını önleyin; doktor önerisi olmadan krem/şampuan sürmeyin.");
             }
-            else if (isDental)
+            else if (ContainsAny(text, "diş", "ağız", "tartar", "kokusu", "salya", "çiğne"))
             {
-                urgency = "Rutin / Planlı";
-                urgencyColor = "info";
-                serviceKeyword = "Diş";
-                careTips.Add("Sert oyuncak/kemik yerine yumuşak öğünlerle ağrı durumunu gözlemleyin.");
-                careTips.Add("Ağız kokusu ve diş taşı kontrolü için düzenli diş bakımı randevusu planlayın.");
+                urgency = "Rutin / Planlı"; urgencyColor = "info"; serviceKeyword = "Diş";
+                careTips.Add("Sert oyuncak yerine yumuşak öğünlerle ağrı durumunu gözlemleyin.");
             }
-            else if (isSurgery)
+            else if (ContainsAny(text, "kısırlaş", "ameliyat", "operasyon", "cerrahi", "topall", "ayak"))
             {
-                urgency = "Planlı Değerlendirme";
-                urgencyColor = "info";
-                serviceKeyword = "Cerrahi";
-                careTips.Add("Operasyon veya kısırlaştırma öncesi kan tahlili ve açlık süresi için hekiminizle görüşün.");
-                careTips.Add("Hareket kısıtlılığı veya topallama varsa atlama/koşma aktivitelerini sınırlandırın.");
+                urgency = "Planlı Değerlendirme"; urgencyColor = "info"; serviceKeyword = "Cerrahi";
+                careTips.Add("Operasyon öncesi kan tahlili ve açlık süresi için hekiminizle görüşün.");
             }
-            else if (isVaccine)
+            else if (ContainsAny(text, "aşı", "kuduz", "karma", "parazit", "takvim"))
             {
-                urgency = "Koruyucu Bakım";
-                urgencyColor = "success";
-                serviceKeyword = "Aşı";
-                careTips.Add("Aşı öncesinde dostunuzun ateş, iştah ve genel enerji durumunun normal olmasına dikkat edin.");
-                careTips.Add("İç-dış parazit uygulamasının güncel olması aşının etkinliğini artırır.");
+                urgency = "Koruyucu Bakım"; urgencyColor = "success"; serviceKeyword = "Aşı";
+                careTips.Add("Aşı öncesinde dostunuzun ateş, iştah ve enerji durumunun normal olmasına dikkat edin.");
             }
             else
             {
                 careTips.Add("Günlük su tüketimi, mama miktarı ve tuvalet düzenini 48 saat gözlemleyin.");
-                careTips.Add("6–12 ayda bir genel kontrol ve aşı/parazit takibi koruyucu sağlık için idealdir.");
-                careTips.Add("Yaş ve kiloya uygun porsiyon kontrolü ile ideal vücut kondisyonunu koruyun.");
+                careTips.Add("6-12 ayda bir genel kontrol ve aşı/parazit takibi koruyucu sağlık için idealdir.");
             }
 
             var matchingService = await _context.Services

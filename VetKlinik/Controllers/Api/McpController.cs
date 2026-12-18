@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using VetKlinik.Data;
@@ -17,6 +18,7 @@ namespace VetKlinik.Controllers.Api
 
     [ApiController]
     [Route("mcp")]
+    [Authorize]
     public class McpController : ControllerBase
     {
         private readonly VetMcpToolService _tools;
@@ -37,7 +39,8 @@ namespace VetKlinik.Controllers.Api
                 protocolVersion = "2024-11-05",
                 transport = "HTTP JSON-RPC 2.0",
                 endpoint = "/mcp",
-                serverInfo = new { name = "VetKlinik-MCP-Server", version = "1.0.0" },
+                authenticatedUser = User.Identity?.Name,
+                serverInfo = new { name = "VetKlinik-MCP-Server", version = "1.1.0" },
                 tools = _tools.GetToolDefinitions()
             });
         }
@@ -66,7 +69,7 @@ namespace VetKlinik.Controllers.Api
                         {
                             protocolVersion = "2024-11-05",
                             capabilities = new { tools = new { listChanged = false } },
-                            serverInfo = new { name = "VetKlinik-MCP-Server", version = "1.0.0" }
+                            serverInfo = new { name = "VetKlinik-MCP-Server", version = "1.1.0" }
                         }
                     });
 
@@ -99,7 +102,7 @@ namespace VetKlinik.Controllers.Api
                     if (request.Params.Value.TryGetProperty("arguments", out var argsProp))
                         args = argsProp;
 
-                    var userId = User.Identity?.IsAuthenticated == true ? _userManager.GetUserId(User) : null;
+                    var userId = _userManager.GetUserId(User);
                     var isStaff = User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Veteriner);
 
                     var exec = await _tools.ExecuteToolAsync(toolName, args, userId, isStaff);

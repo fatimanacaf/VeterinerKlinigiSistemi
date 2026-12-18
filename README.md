@@ -1,56 +1,139 @@
 # VetKlinik — Veteriner Kliniği Randevu ve Hasta Takip Sistemi
 
-**Sakarya Üniversitesi • Bilgisayar Mühendisliği • Web Programlama Projesi (2026)**  
-Geliştirici: **Fatima Najafzade** (`b231210573`)
-
-VetKlinik; çoklu veteriner kliniğini, hizmet tarifelerini, uzman hekim müsaitlik saatlerini, evcil hayvan sağlık ve aşı geçmişini, çakışma kontrollü randevu akışını, LINQ filtrelemeli **REST API** katmanını ve canlı **MCP (Model Context Protocol) JSON-RPC 2.0** destekli yapay zekâ sağlık asistanını tek çatı altında birleştiren modern bir **ASP.NET Core MVC (.NET 10)** uygulamasıdır.
-
----
-
-## Teknoloji Yığını
-
-- **Backend:** ASP.NET Core MVC (.NET 10), Entity Framework Core
-- **Veritabanı:** SQLite (`vetklinik.db` — başlangıçta `DbSeeder` ile otomatik oluşturulur ve örnek veriler yüklenir)
-- **Kimlik Doğrulama & Yetkilendirme:** ASP.NET Core Identity (Rol bazlı: `Admin`, `Veteriner`, `Uye`)
-- **Frontend:** Razor Views, Bootstrap 5, Bootstrap Icons, Plus Jakarta Sans, özel CSS (zümrüt–turkuaz ve kehribar teması)
-- **Analitik & Görselleştirme:** Chart.js 4.4.7
-- **Entegrasyon:** RESTful API (LINQ filtreleme), MCP JSON-RPC 2.0 sunucusu (`/mcp`), hibrit AI sağlık asistanı (isteğe bağlı Google Gemini API desteği)
+- **Öğrenci Numarası / Adı Soyadı:** `b231210573` — Fatima Najafzade
+- **Ders / Grup:** Sakarya Üniversitesi • Web Programlama (2026-2027 Güz) — 1. Öğretim B Grubu
+- **GitHub Deposu:** https://github.com/fatimanacaf/VeterinerKlinigiSistemi
 
 ---
 
-## Öne Çıkan Özellikler
+## 1. Proje Tanıtımı
 
-### Ziyaretçi & Ortak Özellikler
-- Modern ana sayfa, canlı platform istatistikleri ve aktif veteriner klinik kartları
-- Klinik detay sayfası (`/Clinics/Details/{id}`): hizmet tarifesi, süre/ücret bilgisi, hekim özgeçmişleri ve haftalık çalışma saatleri
-- Etkileşimli **Canlı API Keşif Merkezi** (`/ApiDocs`) ve **AI & MCP Merkezi** (`/AiAssistant`)
-- Özel **403 / 404 / 500** hata sayfaları (tarayıcıda şık HTML görünümü, `/api` ve `/mcp` uçlarında standart JSON yanıtı)
-- Giriş yapmış tüm roller için **Profil & Şifre Değiştirme** ekranı (`/Profile`) ve role özel özet kartları
+**VetKlinik**, ASP.NET Core MVC (.NET 10) ve SQLite (Entity Framework Core Code First) kullanılarak geliştirilmiş çoklu klinik destekli bir **Veteriner Kliniği Randevu ve Hasta Takip Sistemi**dir.
 
-### Üye Paneli (`Uye`)
-- **Evcil Hayvan Profilleri (`/Pets`):** Ekleme, düzenleme, silme, fotoğraf yükleme (JPG/PNG/WEBP, en fazla 5 MB), otomatik yaş hesabı ve sağlık notları
-- **Genel Aşı Takvimi (`/Pets/VaccineCalendar`):** Gecikmiş, 30 gün içinde yaklaşan ve güncel aşıların renkli rozetlerle takibi
-- **Çakışma Kontrollü Randevu Alma (`/Appointments/Create`):** Klinik → Hizmet → Hekim → Tarih seçimine göre AJAX ile canlı müsait saat slotları üretimi, hem istemci hem sunucu tarafında hekim ve evcil hayvan çakışma kontrolü
-- **Randevularım (`/Appointments`):** Durum filtreleme, randevu iptali ve hekim muayene notlarını görüntüleme
+Uygulama; kliniklerin çalışma saatlerini ve hizmetlerini, veteriner hekimlerin uzmanlık alanlarını ve müsaitlik saatlerini, evcil hayvanların profil/fotoğraf/aşı geçmişini ve çakışma kontrollü randevu onay sürecini yönetir. Bunun yanında **LINQ filtrelemeli ve DTO döndüren REST API** uç noktalarını ve aynı iş kurallarını (`AppointmentService`) kullanan yetkilendirme korumalı bir **MCP (Model Context Protocol) JSON-RPC 2.0** sunucusunu içerir.
 
-### Veteriner Hekim Paneli (`Veteriner`)
-- **Veteriner Paneli (`/VetPanel`):** Onay bekleyen, bugünkü, onaylanan ve tamamlanan randevuların takibi
-- **Onay / Red & Çakışma Kontrolü:** Çakışan onayları engelleyen sunucu kontrolü
-- **Hasta Muayene Ekranı (`/VetPanel/Examine/{id}`):** Evcil hayvanın geçmiş aşıları ve önceki muayenelerini görerek muayene notu kaydetme, muayeneyi tamamlama ve muayene sırasında yapılan aşıyı doğrudan profile ekleme
-
-### Admin Paneli (`Admin`)
-- **Genel Bakış & Grafikler (`/Admin`):** Chart.js ile klinik bazlı randevu dağılımı (çubuk grafik), randevu durum özeti (halka grafik), en çok tercih edilen hizmetler ve ciro özetleri
-- **Tüm Randevular (`/AdminAppointments`):** Klinik, durum ve metin aramasıyla filtreleme, hızlı durum güncelleme ve Türkçe Excel uyumlu **CSV dışa aktarım** (`/AdminAppointments/ExportCsv`)
-- **Klinik, Hizmet ve Veteriner Yönetimi:** `AdminClinics`, `AdminServices` ve `AdminVets` modülleriyle tam CRUD ve haftalık müsaitlik yönetimi
+### Kullanılan Teknolojiler
+- **Backend:** ASP.NET Core MVC (.NET 10 LTS), C#, Entity Framework Core (Code First, Migration), LINQ
+- **Veritabanı:** SQLite (`vetklinik.db` — başlangıçta `DbSeeder` ile örnek veriler yüklenir)
+- **Kimlik Doğrulama & Yetkilendirme:** ASP.NET Core Identity (`Admin`, `Veteriner`, `Uye`)
+- **Frontend:** Razor Views, Bootstrap 5, Bootstrap Icons, HTML5, CSS3, JavaScript, jQuery, Chart.js 4.4.7
+- **Entegrasyon:** RESTful API (DTO + HTTP durum kodları), MCP JSON-RPC 2.0 (`POST /mcp`, veri yazan `randevu_olustur` aracı dahil), isteğe bağlı Google Gemini API destekli AI sağlık asistanı
 
 ---
 
-## Kurulum ve Çalıştırma
+## 2. Roller ve Temel Özellikler
 
-### Gereksinimler
-- **.NET 10 SDK**
+| Rol | Yetkiler |
+| --- | --- |
+| **Admin** | Klinik, hizmet, veteriner ve müsaitlik saatleri CRUD; tüm randevuları filtreleme/onaylama/reddetme; Chart.js analitik grafikleri; Türkçe Excel uyumlu CSV dışa aktarım; hizmet bazlı ciro API raporu |
+| **Veteriner** | Kendi randevularını görüntüleme, onaylama/reddetme (çakışma engelli), muayene notu girme ve muayene sırasında aşı kaydı ekleme; hizmet raporu API erişimi |
+| **Üye (Hayvan Sahibi)** | Birden fazla evcil hayvan ekleme/düzenleme/silme (fotoğraf yükleme destekli), aşı takvimi görüntüleme, hizmet süresi ve hekim müsaitliğine göre çakışma kontrollü randevu oluşturma/iptal, MCP üzerinden kendi hayvanının aşılarını sorma ve randevu oluşturma |
 
-### Adımlar
+*(Authorization: Üye rolündeki kullanıcılar adres çubuğunda ID değiştirerek başka bir üyenin evcil hayvanına veya randevusuna erişemez.)*
+
+### Hazır Test Hesapları
+
+| Rol | Ad Soyad | E-posta | Şifre |
+| --- | --- | --- | --- |
+| **Admin** | Fatima Najafzade (Admin) | `b231210573@sakarya.edu.tr` | `sau` |
+| **Veteriner** | Dr. Ayşe Yılmaz | `ayse.yilmaz@vetklinik.com` | `Vet123!` |
+| **Veteriner** | Dr. Mehmet Kaya | `mehmet.kaya@vetklinik.com` | `Vet123!` |
+| **Veteriner** | Dr. Zeynep Demir | `zeynep.demir@vetklinik.com` | `Vet123!` |
+| **Veteriner** | Dr. Can Öztürk | `can.ozturk@vetklinik.com` | `Vet123!` |
+| **Üye** | Elif Arslan | `uye@vetklinik.com` | `Uye123!` |
+
+---
+
+## 3. Veritabanı Modeli (ER Diyagramı)
+
+```mermaid
+erDiagram
+    ApplicationUser ||--o{ Pet : owns
+    ApplicationUser ||--o| Veterinarian : profile
+    Clinic ||--o{ Service : offers
+    Clinic ||--o{ Veterinarian : employs
+    Clinic ||--o{ Appointment : hosts
+    Veterinarian ||--o{ VeterinarianService : provides
+    Service ||--o{ VeterinarianService : assigned_to
+    Veterinarian ||--o{ VetAvailability : works
+    Veterinarian ||--o{ Appointment : handles
+    Pet ||--o{ Vaccination : has
+    Pet ||--o{ Appointment : booked_for
+    Service ||--o{ Appointment : requested_service
+
+    ApplicationUser {
+        string Id PK
+        string FullName
+        string Email
+        string PhoneNumber
+    }
+    Clinic {
+        int Id PK
+        string Name
+        string Address
+        string Phone
+        string Email
+        time OpeningTime
+        time ClosingTime
+        bool IsActive
+    }
+    Service {
+        int Id PK
+        int ClinicId FK
+        string Name
+        int DurationMinutes
+        decimal Price
+        bool IsActive
+    }
+    Veterinarian {
+        int Id PK
+        string UserId FK
+        int ClinicId FK
+        string Specialty
+        string Bio
+        bool IsActive
+    }
+    VetAvailability {
+        int Id PK
+        int VeterinarianId FK
+        int DayOfWeek
+        time StartTime
+        time EndTime
+    }
+    Pet {
+        int Id PK
+        string OwnerId FK
+        string Name
+        string Species
+        string Breed
+        date BirthDate
+        decimal WeightKg
+    }
+    Vaccination {
+        int Id PK
+        int PetId FK
+        string VaccineName
+        date DateAdministered
+        date NextDueDate
+    }
+    Appointment {
+        int Id PK
+        int ClinicId FK
+        int PetId FK
+        int ServiceId FK
+        int VeterinarianId FK
+        datetime StartDateTime
+        datetime EndDateTime
+        int DurationMinutes
+        decimal Price
+        int Status
+        string ExaminationNote
+    }
+```
+
+---
+
+## 4. Kurulum ve Çalıştırma
 
 ```powershell
 cd VetKlinik
@@ -59,137 +142,156 @@ dotnet build
 dotnet run
 ```
 
-Terminalde `Now listening on: http://localhost:5166` çıktısı göründüğünde tarayıcıdan şu adresi açın:
-
-```text
-http://localhost:5166
-```
-
-> **Not:** Uygulama ilk açılışta `vetklinik.db` SQLite veritabanını ve örnek klinik, hizmet, hekim, evcil hayvan, aşı ve randevu verilerini otomatik olarak oluşturur.
-
-### İsteğe Bağlı Gemini AI Bağlantısı
-
-AI Asistan (`/AiAssistant`) herhangi bir API anahtarı olmadan yerleşik klinik değerlendirme motoru ve canlı MCP araçlarıyla doğrudan çalışır. Yanıtları Google Gemini modeliyle üretmek için uygulamayı başlatmadan önce ortam değişkeni veya user-secrets tanımlayabilirsiniz:
-
-```powershell
-$env:GEMINI_API_KEY = "API_ANAHTARINIZ"
-dotnet run
-```
-
-veya:
-
-```powershell
-cd VetKlinik
-dotnet user-secrets set "Gemini:ApiKey" "API_ANAHTARINIZ"
-```
+Tarayıcıdan `http://localhost:5166` adresini açın. (İsteğe bağlı Gemini API anahtarı için `$env:GEMINI_API_KEY` veya `dotnet user-secrets set "Gemini:ApiKey" "..."` tanımlanabilir; anahtar olmadan da yerel değerlendirme motoru ve tüm MCP araçları çalışır.)
 
 ---
 
-## Hazır Test Hesapları
+## 5. REST API Uç Noktaları ve Örnek İstek/Cevap
 
-| Rol | Ad Soyad | E-posta | Şifre |
-| --- | --- | --- | --- |
-| **Admin** | Fatima Najafzade (Admin) | `b231210573@sakarya.edu.tr` | `sau` |
-| **Veteriner** | Dr. Ayşe Yılmaz | `ayse.yilmaz@vetklinik.com` | `Vet123!` |
-| **Veteriner** | Dr. Zeynep Demir | `zeynep.demir@vetklinik.com` | `Vet123!` |
-| **Üye** | Elif Arslan | `uye@vetklinik.com` | `Uye123!` |
+Yetkisiz `/api/...` ve `/mcp` erişimleri HTML giriş sayfasına yönlendirmek yerine `401 Unauthorized` / `403 Forbidden` JSON döndürür. İş kuralları ortak `Services/AppointmentService.cs` katmanında tutulur ve API yanıtlarında entity yerine DTO kullanılır.
 
----
-
-## REST API Uç Noktaları
-
-Tarayıcıdan etkileşimli test için: **`/ApiDocs`**  
-Yetkili `/api/...` ve `/mcp` uç noktalarına oturum açılmadan erişildiğinde HTML yönlendirmesi yerine `401 Unauthorized` / `403 Forbidden` JSON yanıtı döner.
-
-| Metot | Uç Nokta | Yetki | Açıklama / Örnek Filtreler |
+| Metot | Uç Nokta | Yetki | Açıklama |
 | --- | --- | --- | --- |
 | `GET` | `/api/stats` | Açık | Platform özet istatistikleri |
-| `GET` | `/api/clinics` | Açık | Aktif klinikler (`?search=Serdivan`) |
-| `GET` | `/api/clinics/{id}` | Açık | Klinik detayı, hizmetler ve hekimler |
-| `GET` | `/api/veterinarians` | Açık | LINQ filtreli hekim arama (`?clinicId=1&serviceId=1&specialty=Cerrahi&date=2026-12-18`) |
-| `GET` | `/api/veterinarians/{id}/available-slots` | Açık | Hekimin müsait saat slotları (`?date=2026-12-18&serviceId=1`) |
-| `GET` | `/api/pets` | Oturum Gerekli | Üye kendi hayvanlarını, Admin/Veteriner tüm hastaları görür (`?species=Kedi&search=`) |
-| `GET` | `/api/pets/{id}/vaccinations` | Oturum Gerekli | Hayvana ait aşı geçmişi ve gecikme/yaklaşma durumu |
-| `GET` | `/api/appointments` | Oturum Gerekli | Rol bazlı randevu listesi (`?status=Onaylandi&clinicId=1&from=2026-12-01&to=2026-12-31`) |
-| `POST` | `/api/appointments` | `Uye` | Çakışma kontrollü yeni randevu talebi oluşturma |
+| `GET` | `/api/clinics` | Açık | Aktif klinikler (`?search=`) |
+| `GET` | `/api/clinics/{id}` | Açık | Klinik detayı |
+| `GET` | `/api/veterinarians` | Açık | LINQ filtreli hekim arama (`?clinicId=&serviceId=&specialty=&date=`) |
+| `GET` | `/api/veterinarians/{id}/available-slots` | Açık | Müsait saat slotları (`AvailableSlotsResponseDto`) |
+| `GET` | `/api/reports/services` | `Admin`, `Veteriner` | Hizmet türüne göre randevu sayısı ve ciro raporu (`ServiceReportItemDto`) |
+| `GET` | `/api/pets` | Oturum Gerekli | Rol bazlı evcil hayvan listesi |
+| `GET` | `/api/pets/{id}/vaccinations` | Oturum Gerekli | Aşı geçmişi ve geciken/yaklaşan aşılar |
+| `GET` | `/api/appointments` | Oturum Gerekli | Rol bazlı randevular (`AppointmentSummaryDto`) |
+| `POST` | `/api/appointments` | `Uye` | Çakışma kontrollü randevu oluşturma (`201` / `400` / `403` / `404` / `409`) |
 
-### `POST /api/appointments` Örnek Gövde
+### Örnek İstek (`GET /api/reports/services`)
+```http
+GET /api/reports/services?clinicId=1 HTTP/1.1
+Host: localhost:5166
+Accept: application/json
+```
 
+### Örnek Cevap (`200 OK`)
+```json
+{
+  "count": 1,
+  "totalAppointments": 2,
+  "totalProjectedRevenue": 1300,
+  "totalCompletedRevenue": 650,
+  "data": [
+    {
+      "serviceId": 1,
+      "serviceName": "Genel Muayene",
+      "clinicId": 1,
+      "clinicName": "Pati Dostu Merkez Kliniği",
+      "appointmentCount": 2,
+      "activeCount": 2,
+      "completedCount": 1,
+      "projectedRevenue": 1300,
+      "completedRevenue": 650
+    }
+  ]
+}
+```
+
+### Örnek İstek (`POST /api/appointments`)
 ```json
 {
   "petId": 1,
-  "clinicId": 1,
   "serviceId": 1,
   "veterinarianId": 1,
-  "startDateTime": "2026-12-21T10:00:00"
+  "startDateTime": "2026-12-21T10:30:00"
 }
 ```
 
 ---
 
-## MCP (Model Context Protocol) JSON-RPC 2.0 Sunucusu
+## 6. MCP (Model Context Protocol) JSON-RPC 2.0 Sunucusu
 
-- **Manifest:** `GET /mcp`
-- **JSON-RPC 2.0 Endpoint:** `POST /mcp`
+- **Uç Nokta:** `GET /mcp` (manifest) ve `POST /mcp` (JSON-RPC 2.0)
+- **Yetkilendirme:** `[Authorize]` ile korunur; oturumsuz istekler `401 Unauthorized` JSON döner.
+- **Ortak Servis:** `uygun_saatler`, `randevu_olustur` ve `find_available_vets` araçları REST API ile aynı `AppointmentService` iş kurallarını kullanır.
 - **Desteklenen Metotlar:** `initialize`, `ping`, `tools/list`, `tools/call`
-- **Kayıtlı MCP Araçları:**
-  - `list_clinics` — Aktif klinik, çalışma saati, hizmet ve hekim listesi
-  - `find_available_vets` — Tarih/uzmanlık/klinik bazlı müsait hekim ve saat slotları
-  - `get_pet_health_summary` — Evcil hayvanın yaş/kilo, geciken/yaklaşan aşı ve son muayene özeti (sahiplik/rol kontrollü)
-  - `assess_pet_symptoms` — Belirtilere göre ön triyaj, bakım önerileri ve uygun klinik/hizmet/hekim eşleştirmesi
 
-### Örnek MCP İsteği (PowerShell)
+| Araç | Tür | Parametreler | Açıklama |
+| --- | --- | --- | --- |
+| `uygun_saatler` | Okuma | `hizmetId`, `tarih` | Hizmet ve tarihe göre boş hekim/saat slotları |
+| `asi_takvimi` | Okuma | `hayvanAdi` | Kullanıcının evcil hayvanının geçmiş, geciken ve yaklaşan aşıları |
+| `randevu_olustur` | **Veri Yazma** | `petId`, `hizmetId`, `veterinerId`, `baslangicZamani` | `Bekliyor` durumunda randevu oluşturur; çakışma varsa nedenini açıklar |
+| `list_clinics` | Okuma | `search?` | Aktif klinikler, çalışma saatleri ve hizmetler |
+| `find_available_vets` | Okuma | `date?`, `specialty?`, `clinicId?` | Tarih ve uzmanlık bazlı uygun hekimler |
+| `get_pet_health_summary` | Okuma | `petId` | Hayvan profili, aşılar ve son muayene notu |
+| `assess_pet_symptoms` | Okuma | `species?`, `symptoms` | Belirti triyajı ve uygun klinik/hekim önerisi |
 
+### Örnek MCP `tools/call` İsteği (`randevu_olustur`)
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "tools/call",
+  "params": {
+    "name": "randevu_olustur",
+    "arguments": {
+      "petId": 1,
+      "hizmetId": 1,
+      "veterinerId": 1,
+      "baslangicZamani": "2026-12-21T10:30:00"
+    }
+  }
+}
+```
+
+### MCP İstemci Test Örneği (PowerShell — Oturumlu)
 ```powershell
-Invoke-RestMethod -Uri "http://localhost:5166/mcp" `
-  -Method Post `
-  -ContentType "application/json" `
-  -Body '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'
+# 1) Tarayıcıdaki /AiAssistant sayfasından oturum açıkken doğrudan test edilebilir
+# 2) Dış istemci için oturum çereziyle:
+$loginPage = Invoke-WebRequest "http://localhost:5166/Account/Login" -SessionVariable s
+$token = [regex]::Match($loginPage.Content, 'name="__RequestVerificationToken" type="hidden" value="([^"]+)"').Groups[1].Value
+Invoke-WebRequest "http://localhost:5166/Account/Login" -Method Post -WebSession $s -Body @{
+  Email = "uye@vetklinik.com"; Password = "Uye123!"; __RequestVerificationToken = $token
+} | Out-Null
+
+Invoke-RestMethod "http://localhost:5166/mcp" -Method Post -WebSession $s -ContentType "application/json" `
+  -Body '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"asi_takvimi","arguments":{"hayvanAdi":"Pamuk"}}}'
 ```
 
 ---
 
-## Proje Klasör Yapısı
+## 7. Ekran Görüntüleri
+
+Ekran görüntüleri `docs/screenshots/` klasöründe saklanır:
+
+- Ana Sayfa: ![Ana Sayfa](docs/screenshots/01-anasayfa.png)
+- Randevu Alma (Çakışma Kontrollü): ![Randevu Alma](docs/screenshots/02-randevu.png)
+- Veteriner Muayene Paneli: ![Veteriner Paneli](docs/screenshots/03-veteriner-paneli.png)
+- Admin Paneli & Chart.js Grafikleri: ![Admin Grafikler](docs/screenshots/04-admin-grafikler.png)
+- REST API Merkezi (`/ApiDocs`): ![REST API](docs/screenshots/05-api-docs.png)
+- MCP İstemci / Araç Çağrısı: ![MCP İstemci](docs/screenshots/06-mcp-istemci.png)
+
+---
+
+## 8. Klasör Yapısı
 
 ```text
 VeterinerKlinigiSistemi/
 ├── .gitignore
 ├── README.md
+├── VeterinerKlinigiSistemi.slnx
+├── docs/screenshots/
 └── VetKlinik/
     ├── Controllers/
-    │   ├── Api/                        # REST API & MCP JSON-RPC 2.0 denetleyicileri
-    │   ├── AccountController.cs
-    │   ├── AdminController.cs
-    │   ├── AdminAppointmentsController.cs
-    │   ├── AdminClinicsController.cs
-    │   ├── AdminServicesController.cs
-    │   ├── AdminVetsController.cs
-    │   ├── AiAssistantController.cs
-    │   ├── ApiDocsController.cs
-    │   ├── AppointmentsController.cs
-    │   ├── ClinicsController.cs
-    │   ├── ErrorController.cs
-    │   ├── HomeController.cs
-    │   ├── PetsController.cs
-    │   ├── ProfileController.cs
-    │   └── VetPanelController.cs
+    │   ├── Api/                        # Clinics, Veterinarians, Pets, Appointments, Reports, Stats, Mcp
+    │   └── ...                         # MVC denetleyicileri
     ├── Data/                           # ApplicationDbContext, DbSeeder, Roles
-    ├── Models/                         # Entity modelleri, Enum'lar ve ViewModel'ler
-    ├── Services/                       # VetMcpToolService, VetAiAssistantService
-    ├── Views/                          # Razor görünümleri ve ortak _Layout / _AdminNav
-    ├── wwwroot/                        # CSS, JS ve yüklenen hayvan fotoğrafları
+    ├── Migrations/
+    ├── Models/
+    │   ├── DTOs/                       # ApiDtos.cs
+    │   ├── Enums/
+    │   └── ViewModels/
+    ├── Services/                       # AppointmentService, VetMcpToolService, VetAiAssistantService
+    ├── Views/
+    ├── wwwroot/
     └── Program.cs
 ```
 
----
 
-## 10 Günlük Geliştirme Özeti (9–18 Aralık 2026)
 
-1. **Gün 1–3 (9–11 Aralık):** Proje kurulumu, EF Core SQLite modelleri, Identity yapısı ve ilk örnek veri (`DbSeeder`)
-2. **Gün 4 (12 Aralık):** Kimlik doğrulama akışları ve temel görünümler
-3. **Gün 5 (13 Aralık):** Modern UI/UX yenilemesi (zümrüt–turkuaz tema) ve Admin CRUD modülleri (Klinikler, Hizmetler, Veteriner/Müsaitlik)
-4. **Gün 6 (14 Aralık):** Üye paneli, evcil hayvan profilleri, fotoğraf yükleme ve aşı takvimi
-5. **Gün 7 (15 Aralık):** Çakışma kontrollü randevu sistemi ve Veteriner Hekim muayene paneli
-6. **Gün 8 (16 Aralık):** LINQ filtrelemeli REST API katmanı, `/ApiDocs`, AI Sağlık Asistanı, MCP JSON-RPC 2.0 sunucusu, tek satır navbar iyileştirmesi ve Admin Chart.js analitik + randevu yönetimi
-7. **Gün 9 (17 Aralık):** Profil/şifre güncelleme, klinik detay sayfası, CSV dışa aktarım ve özel 403/404/500 hata sayfaları
-8. **Gün 10 (18 Aralık):** `.gitignore` temizliği, kapsamlı `README.md`, son doğrulama ve `v1.0.0` final teslimi

@@ -64,6 +64,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 
 builder.Services.AddHttpClient();
+builder.Services.AddScoped<AppointmentService>();
 builder.Services.AddScoped<VetMcpToolService>();
 builder.Services.AddScoped<VetAiAssistantService>();
 
@@ -124,3 +125,4 @@ app.MapControllerRoute(
     .WithStaticAssets();
 
 app.Run();
+
